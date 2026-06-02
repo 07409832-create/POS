@@ -1,51 +1,59 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>CafePOS Pro</title>
-<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Kape sa Harong</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --bg: #0f0f0f;
-    --bg2: #1a1a1a;
-    --bg3: #222;
-    --bg4: #2a2a2a;
-    --border: #333;
-    --border2: #444;
-    --text: #f0ede8;
-    --text2: #a09890;
-    --text3: #6a6360;
-    --amber: #e8a130;
-    --amber2: #c47e10;
-    --amber-bg: rgba(232,161,48,0.1);
-    --green: #4caf7d;
-    --green-bg: rgba(76,175,125,0.1);
-    --red: #e05555;
-    --red-bg: rgba(224,85,85,0.1);
-    --blue: #5b8dee;
-    --blue-bg: rgba(91,141,238,0.1);
-    --radius: 12px;
-    --radius-sm: 8px;
+    --bg: #e0d5c7;
+    --bg2: #ede5db;
+    --bg3: #d9cbbe;
+    --bg4: #cbbca7;
+    --border: #c9baa5;
+    --border2: #b8a691;
+    --text: #2f2620;
+    --text2: #5a4f47;
+    --text3: #7d7168;
+    --amber: #9d4f1a;
+    --amber2: #7a3d0e;
+    --amber-bg: rgba(157,79,26,0.1);
+    --green: #1f5a38;
+    --green-bg: rgba(31,90,56,0.1);
+    --red: #9a2a2a;
+    --red-bg: rgba(154,42,42,0.1);
+    --blue: #2d5290;
+    --blue-bg: rgba(45,82,144,0.1);
+    --radius: 14px;
+    --radius-sm: 10px;
+    --shadow-sm: 0 1px 3px rgba(32,26,18,0.08);
+    --shadow-md: 0 4px 12px rgba(32,26,18,0.12);
+    --shadow-lg: 0 8px 30px rgba(32,26,18,0.16);
   }
   html, body, #root { height: 100%; }
   body {
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Outfit', sans-serif;
     background: var(--bg);
     color: var(--text);
     font-size: 15px;
     -webkit-font-smoothing: antialiased;
   }
-  button { font-family: inherit; cursor: pointer; border: none; outline: none; }
-  input, select, textarea { font-family: inherit; outline: none; }
-  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  button { font-family: inherit; cursor: pointer; border: none; outline: none; transition: all 0.2s ease; }
+  button:hover { transform: translateY(-1px); }
+  button:active { transform: translateY(0) scale(0.98); }
+  input, select { font-family: inherit; outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+  input:focus, select:focus { border-color: var(--amber) !important; box-shadow: 0 0 0 3px rgba(192,112,43,0.1); }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 6px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
 
   @media print {
     body * { visibility: hidden; }
@@ -58,16 +66,19 @@
     }
   }
 </style>
-</head>
-<body>
-<div id="root"></div>
-<div id="print-area" style="display:none"></div>
-
-<script type="text/babel">
+  <style>body { box-sizing: border-box; }</style>
+  <script src="https://cdn.tailwindcss.com/3.4.17" type="text/javascript"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js" type="text/javascript"></script>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ <script src="/_sdk/telemetry_sdk.js"></script></head>
+ <body>
+  <div id="root"></div>
+  <div id="print-area" style="display:none"></div>
+  <script type="text/babel">
 const { useState, useEffect, useCallback, useMemo, useRef } = React;
 
 const SCHEMA_SQL = `
--- Branches
+-- Branches (stores)
 create table if not exists pos_branches (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -75,18 +86,16 @@ create table if not exists pos_branches (
   created_at timestamptz default now()
 );
 
--- Categories
+-- Categories (global)
 create table if not exists pos_categories (
   id uuid primary key default gen_random_uuid(),
-  branch_id uuid references pos_branches(id) on delete cascade,
   name text not null,
   icon text default '☕',
-  drink_type text default null,
   sort_order int default 0,
   created_at timestamptz default now()
 );
 
--- Products
+-- Products (per-branch)
 create table if not exists pos_products (
   id uuid primary key default gen_random_uuid(),
   branch_id uuid references pos_branches(id) on delete cascade,
@@ -95,11 +104,10 @@ create table if not exists pos_products (
   price numeric(10,2) not null,
   description text,
   available boolean default true,
-  drink_type text,
   created_at timestamptz default now()
 );
 
--- Orders
+-- Orders (per-branch)
 create table if not exists pos_orders (
   id uuid primary key default gen_random_uuid(),
   branch_id uuid references pos_branches(id) on delete cascade,
@@ -114,37 +122,28 @@ create table if not exists pos_orders (
   created_at timestamptz default now()
 );
 
--- Cash Register
-create table if not exists pos_cash_register (
-  id uuid primary key default gen_random_uuid(),
-  branch_id uuid references pos_branches(id) on delete cascade,
-  opening_amount numeric(10,2) not null,
-  closing_amount numeric(10,2),
-  sales_total numeric(10,2) default 0,
-  expenses_total numeric(10,2) default 0,
-  status text default 'open',
-  opened_at timestamptz default now(),
-  closed_at timestamptz
-);
-
--- Expenses
+-- Expenses (per-branch cash going out)
 create table if not exists pos_expenses (
   id uuid primary key default gen_random_uuid(),
   branch_id uuid references pos_branches(id) on delete cascade,
-  register_id uuid references pos_cash_register(id) on delete set null,
-  description text not null,
   amount numeric(10,2) not null,
-  category text,
+  description text,
   created_at timestamptz default now()
 );
 
--- Sample data
-insert into pos_branches (name, address) values
-  ('Main Branch', '123 Coffee St')
+-- Sample categories
+insert into pos_categories (name, icon, sort_order) values
+  ('Coffee', '☕', 1), ('Tea', '🍵', 2), ('Pastries', '🥐', 3),
+  ('Sandwiches', '🥪', 4), ('Cold Drinks', '🧃', 5)
 on conflict do nothing;
+
+alter table pos_branches disable row level security;
+alter table pos_categories disable row level security;
+alter table pos_products disable row level security;
+alter table pos_orders disable row level security;
+alter table pos_expenses disable row level security;
 `;
 
-// ── Config Screen ────────────────────────────────────────────────────────────
 function ConfigScreen({ onConnect }) {
   const [url, setUrl] = useState(localStorage.getItem('sb_url') || '');
   const [key, setKey] = useState(localStorage.getItem('sb_key') || '');
@@ -154,81 +153,80 @@ function ConfigScreen({ onConnect }) {
 
   const connect = async () => {
     if (!url || !key) { setErr('Both fields required'); return; }
-    setTesting(true); 
-    setErr('');
+    setTesting(true); setErr('');
     try {
       const client = supabase.createClient(url.trim(), key.trim());
-      const { data, error } = await client.from('pos_branches').select('id').limit(1);
-      
-      if (error) {
-        console.error('Connection error:', error);
-        if (error.code === '42P01' || error.message.includes('does not exist')) {
-          setErr('Tables not found. Run the SQL schema in your Supabase SQL editor first.');
-        } else if (error.code === 'PGRST000') {
-          setErr('Invalid credentials or database error');
-        } else {
-          setErr('Connection error: ' + error.message);
-        }
+      const checks = await Promise.all([
+        client.from('pos_branches').select('id').limit(1),
+        client.from('pos_categories').select('id').limit(1),
+        client.from('pos_products').select('id').limit(1),
+        client.from('pos_orders').select('id,branch_id').limit(1),
+        client.from('pos_expenses').select('id,branch_id').limit(1),
+      ]);
+      const missing = checks.find(r => r.error);
+      if (missing && missing.error.code === '42P01') {
+        setErr('Tables not found — run the SQL schema first (see below)');
+      } else if (missing && missing.error.code === '42703') {
+        setErr('A required column is missing in the schema: ' + (missing.error.message || 'branch_id is missing on a table'));
+      } else if (missing && /row-level security/i.test(missing.error.message || '') || missing && /policy/i.test(missing.error.message || '')) {
+        setErr('RLS blocked the request: disable row level security on pos_branches or add a policy that allows anon/public inserts.');
+      } else if (missing && missing.error.status === 401 || missing && /unauthorized/i.test(missing.error.message || '')) {
+        setErr('Unauthorized: check your Supabase URL and anon/public key.');
+      } else if (missing) {
+        setErr('Connection check failed: ' + (missing.error.message || missing.error.details || 'unknown'));
       } else {
         localStorage.setItem('sb_url', url.trim());
         localStorage.setItem('sb_key', key.trim());
         onConnect(url.trim(), key.trim());
       }
-    } catch (e) { 
-      console.error('Exception:', e);
-      setErr('Connection failed: ' + e.message); 
-    }
+    } catch (e) { setErr('Connection failed: ' + e.message); }
     setTesting(false);
   };
 
   const copySQL = () => {
     navigator.clipboard.writeText(SCHEMA_SQL);
-    setCopied(true); 
-    setTimeout(() => setCopied(false), 2000);
+    setCopied(true); setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',padding:'2rem',background:'var(--bg)'}}>
-      <div style={{width:'100%',maxWidth:560}}>
+    <div style={{minHeight:'100%',display:'flex',alignItems:'center',justifyContent:'center',padding:'2rem',background:'var(--bg)'}}>
+      <div style={{width:'100%',maxWidth:520}}>
         <div style={{marginBottom:'2.5rem'}}>
-          <div style={{fontSize:32,fontWeight:700,letterSpacing:'-1px',marginBottom:6}}>
-            ☕ CafePOS Pro
+          <div style={{fontSize:34,fontWeight:700,letterSpacing:'-1px',marginBottom:8,color:'var(--text)'}}>
+            ☕ Kape sa Harong
           </div>
-          <div style={{color:'var(--text2)',fontSize:14}}>Connect your Supabase project</div>
+          <div style={{color:'var(--text2)',fontSize:15}}>Connect your Supabase project to get started</div>
         </div>
 
-        <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'1.5rem',marginBottom:'1rem'}}>
-          <label style={{display:'block',fontSize:13,color:'var(--text2)',marginBottom:6}}>Supabase Project URL</label>
-          <input value={url} onChange={e=>setUrl(e.target.value)} onKeyPress={e => e.key === 'Enter' && connect()}
+        <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'1.75rem',marginBottom:'1rem',boxShadow:'var(--shadow-md)'}}>
+          <label style={{display:'block',fontSize:13,color:'var(--text2)',marginBottom:6,fontWeight:500}}>Supabase Project URL</label>
+          <input value={url} onChange={e=>setUrl(e.target.value)}
             placeholder="https://xxxx.supabase.co"
-            style={{width:'100%',background:'var(--bg3)',border:'1px solid var(--border2)',borderRadius:8,padding:'10px 12px',color:'var(--text)',fontSize:14,marginBottom:'1rem'}} />
-          <label style={{display:'block',fontSize:13,color:'var(--text2)',marginBottom:6}}>Anon/Public Key</label>
-          <input value={key} onChange={e=>setKey(e.target.value)} onKeyPress={e => e.key === 'Enter' && connect()} type="password"
+            style={{width:'100%',background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:10,padding:'11px 14px',color:'var(--text)',fontSize:14,marginBottom:'1.25rem'}} />
+          <label style={{display:'block',fontSize:13,color:'var(--text2)',marginBottom:6,fontWeight:500}}>Anon/Public Key</label>
+          <input value={key} onChange={e=>setKey(e.target.value)} type="password"
             placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-            style={{width:'100%',background:'var(--bg3)',border:'1px solid var(--border2)',borderRadius:8,padding:'10px 12px',color:'var(--text)',fontSize:14,marginBottom:'1rem'}} />
-          {err && <div style={{color:'var(--red)',fontSize:13,marginBottom:'1rem',lineHeight:'1.4'}}>{err}</div>}
+            style={{width:'100%',background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:10,padding:'11px 14px',color:'var(--text)',fontSize:14}} />
+          {err && <div style={{color:'var(--red)',fontSize:13,marginTop:12,padding:'8px 12px',background:'var(--red-bg)',borderRadius:8}}>{err}</div>}
           <button onClick={connect} disabled={testing}
-            style={{width:'100%',background:'var(--amber)',color:'#1a0f00',padding:'12px',borderRadius:8,fontWeight:600,fontSize:15,opacity:testing?0.7:1,cursor:testing?'not-allowed':'pointer'}}>
+            style={{width:'100%',marginTop:'1.25rem',background:'var(--amber)',color:'#fff',padding:'13px',borderRadius:10,fontWeight:600,fontSize:15,opacity:testing?0.7:1,boxShadow:'0 2px 8px rgba(192,112,43,0.3)'}}>
             {testing ? 'Connecting…' : 'Connect →'}
           </button>
         </div>
 
-        <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'1.5rem'}}>
+        <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'1.75rem',boxShadow:'var(--shadow-sm)'}}>
           <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'1rem'}}>
-            <div style={{fontSize:13,fontWeight:600}}>Step 1: Run SQL in Supabase</div>
-            <button onClick={copySQL} style={{background:'var(--bg3)',border:'1px solid var(--border2)',color:'var(--text2)',padding:'4px 10px',borderRadius:6,fontSize:12,cursor:'pointer'}}>
-              {copied ? '✓ Copied' : 'Copy'}
+            <div style={{fontSize:13,fontWeight:600}}>Step 1 — Run this SQL in Supabase</div>
+            <button onClick={copySQL} style={{background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text2)',padding:'5px 12px',borderRadius:8,fontSize:12,fontWeight:500}}>
+              {copied ? '✓ Copied' : 'Copy SQL'}
             </button>
           </div>
-          <pre style={{background:'var(--bg3)',border:'1px solid var(--border)',padding:'12px',borderRadius:6,fontSize:11,overflow:'auto',maxHeight:250,color:'var(--text2)',fontFamily:"'DM Mono'",lineHeight:'1.4'}}>
-{SCHEMA_SQL}
+          <pre style={{fontFamily:'JetBrains Mono',fontSize:11,color:'var(--text3)',overflowX:'auto',whiteSpace:'pre-wrap',lineHeight:1.7,background:'var(--bg3)',padding:'1rem',borderRadius:10}}>
+            {SCHEMA_SQL}
           </pre>
-          <div style={{marginTop:'1rem',fontSize:12,color:'var(--text2)',lineHeight:'1.5'}}>
-            💡 <strong>Steps:</strong><br/>
-            1. Go to your Supabase project<br/>
-            2. Open SQL Editor<br/>
-            3. Paste & run the SQL above<br/>
-            4. Then connect here ↑
+          <div style={{fontSize:12,color:'var(--text3)',marginTop:'0.75rem',lineHeight:1.6}}>
+            The button above copies the full schema. Run it in Supabase if you haven't already.
+            If writes still fail, check Supabase table policies: anon/public key needs insert/update/select permission.
           </div>
         </div>
       </div>
@@ -236,591 +234,744 @@ function ConfigScreen({ onConnect }) {
   );
 }
 
-// ── Create First Branch ─────────────────────────────────────────────────────
-function CreateFirstBranch({ db, onBranchCreated }) {
-  const [branchName, setBranchName] = useState('Main Branch');
+function BranchSetupScreen({ onCreateBranch, saving, error }) {
+  const [name, setName] = useState('');
   const [address, setAddress] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const createBranch = async () => {
-    if (!branchName.trim()) return;
-    setSaving(true);
-    try {
-      const { error } = await db.from('pos_branches').insert({
-        name: branchName.trim(),
-        address: address.trim()
-      });
-      if (error) {
-        alert('Error creating branch: ' + error.message);
-      } else {
-        onBranchCreated();
-      }
-    } catch (e) {
-      alert('Error: ' + e.message);
-    }
-    setSaving(false);
-  };
-
   return (
-    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100vh',background:'var(--bg)',padding:'2rem'}}>
-      <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:12,padding:'2rem',width:'100%',maxWidth:420}}>
-        <div style={{textAlign:'center',marginBottom:'2rem'}}>
-          <div style={{fontSize:40,marginBottom:'1rem'}}>☕</div>
-          <div style={{fontSize:20,fontWeight:700,marginBottom:6}}>Create Your First Branch</div>
-          <div style={{fontSize:13,color:'var(--text2)'}}>Get started with CafePOS Pro</div>
+    <div style={{minHeight:'100%',display:'flex',alignItems:'center',justifyContent:'center',padding:'2rem',background:'var(--bg)'}}>
+      <div style={{width:'100%',maxWidth:520}}>
+        <div style={{marginBottom:'2.5rem'}}>
+          <div style={{fontSize:34,fontWeight:700,letterSpacing:'-1px',marginBottom:8}}>Create your first branch</div>
+          <div style={{color:'var(--text2)',fontSize:15}}>A branch is required before you can use the POS dashboard.</div>
         </div>
-
-        <div style={{marginBottom:'1.5rem'}}>
-          <label style={{display:'block',fontSize:12,color:'var(--text2)',marginBottom:6,fontWeight:600}}>Branch Name</label>
-          <input value={branchName} onChange={e => setBranchName(e.target.value)} 
-            placeholder="e.g. Main Branch"
-            style={{width:'100%',padding:'10px 12px',borderRadius:8,background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text)',fontSize:14,marginBottom:'1rem'}} />
-          
-          <label style={{display:'block',fontSize:12,color:'var(--text2)',marginBottom:6,fontWeight:600}}>Address (Optional)</label>
-          <input value={address} onChange={e => setAddress(e.target.value)} 
-            placeholder="e.g. 123 Coffee Street"
-            style={{width:'100%',padding:'10px 12px',borderRadius:8,background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text)',fontSize:14}} />
-        </div>
-
-        <button onClick={createBranch} disabled={saving || !branchName.trim()}
-          style={{width:'100%',padding:'12px',background:'var(--amber)',color:'#1a0f00',borderRadius:8,fontWeight:600,fontSize:15,cursor:saving?'not-allowed':'pointer',opacity:saving || !branchName.trim()?0.6:1}}>
-          {saving ? 'Creating…' : 'Create Branch →'}
-        </button>
-
-        <div style={{marginTop:'1.5rem',padding:'1rem',background:'var(--bg3)',borderRadius:8,border:'1px solid var(--border)',fontSize:12,color:'var(--text2)',lineHeight:'1.6'}}>
-          <strong>📝 Tip:</strong> You can add more branches later from the branch selector at the top.
+        <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'1.75rem',boxShadow:'var(--shadow-md)'}}>
+          <label style={{display:'block',fontSize:13,color:'var(--text2)',marginBottom:6,fontWeight:500}}>Branch Name</label>
+          <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Main Store"
+            style={{width:'100%',background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:10,padding:'11px 14px',color:'var(--text)',fontSize:14,marginBottom:'1.25rem'}} />
+          <label style={{display:'block',fontSize:13,color:'var(--text2)',marginBottom:6,fontWeight:500}}>Address (optional)</label>
+          <input value={address} onChange={e => setAddress(e.target.value)} placeholder="Store address"
+            style={{width:'100%',background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:10,padding:'11px 14px',color:'var(--text)',fontSize:14,marginBottom:'1rem'}} />
+          {error && <div style={{color:'var(--red)',fontSize:13,marginBottom:10,padding:'8px 12px',background:'var(--red-bg)',borderRadius:8}}>{error}</div>}
+          <button onClick={() => onCreateBranch({ name: name.trim(), address: address.trim() })} disabled={saving || !name.trim()}
+            style={{width:'100%',marginTop:'0.5rem',background:'var(--amber)',color:'#fff',padding:'13px',borderRadius:10,fontWeight:600,fontSize:15,opacity:saving || !name.trim() ? 0.6 : 1,boxShadow:'0 2px 8px rgba(192,112,43,0.3)'}}>
+            {saving ? 'Creating branch…' : 'Create branch'}
+          </button>
         </div>
       </div>
     </div>
   );
 }
 
-// ── Main POS App ─────────────────────────────────────────────────────────────
+const var_radius = 'var(--radius)';
+
 function POSApp({ supabaseUrl, supabaseKey }) {
-  const [page, setPage] = useState('pos');
-  const [db, setDb] = useState(null);
-  const [branches, setBranches] = useState([]);
-  const [selectedBranch, setSelectedBranch] = useState(null);
-  const [products, setProducts] = useState([]);
+  const db = useMemo(() => supabase.createClient(supabaseUrl, supabaseKey), [supabaseUrl, supabaseKey]);
+  const [tab, setTab] = useState('pos');
   const [categories, setCategories] = useState([]);
-  const [toasts, setToasts] = useState([]);
-  const [cashRegister, setCashRegister] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    const initDb = async () => {
-      try {
-        const client = supabase.createClient(supabaseUrl, supabaseKey);
-        setDb(client);
-        await loadBranches(client);
-      } catch (e) {
-        console.error('Init error:', e);
-        setError('Failed to initialize: ' + e.message);
-        setLoading(false);
-      }
-    };
-    initDb();
-  }, []);
-
-  useEffect(() => {
-    if (db && selectedBranch) {
-      loadData();
-      loadCashRegister();
-    }
-  }, [db, selectedBranch]);
-
-  const loadBranches = async (dbClient) => {
-    try {
-      const { data, error } = await dbClient.from('pos_branches').select('*');
-      if (error) throw error;
-      
-      if (data && data.length > 0) {
-        setBranches(data);
-        setSelectedBranch(data[0].id);
-      } else {
-        setError('No branches found. Please create one in Supabase.');
-      }
-      setLoading(false);
-    } catch (e) {
-      console.error('Load branches error:', e);
-      setError('Error loading branches: ' + e.message);
-      setLoading(false);
-    }
-  };
-
-  const loadData = async () => {
-    if (!selectedBranch || !db) return;
-    try {
-      const [pres, cres] = await Promise.all([
-        db.from('pos_products').select('*').eq('branch_id', selectedBranch),
-        db.from('pos_categories').select('*').eq('branch_id', selectedBranch).order('sort_order')
-      ]);
-      if (pres.data) setProducts(pres.data);
-      if (cres.data) setCategories(cres.data);
-    } catch (e) {
-      console.error('Load data error:', e);
-      showToast('Error loading data', 'error');
-    }
-  };
-
-  const loadCashRegister = async () => {
-    if (!selectedBranch || !db) return;
-    try {
-      const { data } = await db.from('pos_cash_register').select('*').eq('branch_id', selectedBranch).eq('status', 'open').single();
-      setCashRegister(data);
-    } catch (e) {
-      // No open register is ok
-      setCashRegister(null);
-    }
-  };
-
-  const showToast = useCallback((msg, type = 'success') => {
-    const id = Date.now();
-    setToasts(t => [...t, {id,msg,type}]);
-    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3000);
-  }, []);
-
-  if (loading) {
-    return (
-      <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100vh',background:'var(--bg)',flexDirection:'column',gap:'1rem'}}>
-        <div style={{fontSize:40}}>☕</div>
-        <div style={{color:'var(--text2)',fontSize:16}}>Loading CafePOS Pro…</div>
-        {error && <div style={{color:'var(--red)',fontSize:13,maxWidth:400,textAlign:'center'}}>{error}</div>}
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100vh',background:'var(--bg)',padding:'2rem'}}>
-        <div style={{textAlign:'center',maxWidth:500}}>
-          <div style={{fontSize:48,marginBottom:'1rem'}}>⚠️</div>
-          <div style={{fontSize:18,fontWeight:700,marginBottom:'1rem'}}>Connection Issue</div>
-          <div style={{color:'var(--text2)',marginBottom:'2rem',lineHeight:'1.6'}}>
-            {error}
-          </div>
-          <button onClick={() => {
-            localStorage.removeItem('sb_url');
-            localStorage.removeItem('sb_key');
-            window.location.reload();
-          }} style={{padding:'10px 20px',background:'var(--amber)',color:'#1a0f00',borderRadius:8,fontWeight:600}}>
-            Reset Connection
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (branches.length === 0) {
-    return <CreateFirstBranch db={db} selectedBranch={selectedBranch} onBranchCreated={() => loadBranches(db)} />;
-  }
-
-  return (
-    <div style={{display:'flex',flexDirection:'column',height:'100vh',background:'var(--bg)'}}>
-      {/* Branch & Navbar */}
-      <div style={{display:'flex',flexDirection:'column',background:'var(--bg2)',borderBottom:'1px solid var(--border)'}}>
-        {/* Branch Selector */}
-        <div style={{display:'flex',gap:'0.75rem',padding:'0.75rem 1.5rem',alignItems:'center',flexWrap:'wrap',borderBottom:'1px solid var(--border)'}}>
-          <div style={{fontSize:12,color:'var(--text2)',fontWeight:600}}>Branch:</div>
-          {branches.map(b => (
-            <button key={b.id} onClick={() => setSelectedBranch(b.id)}
-              style={{padding:'6px 12px',borderRadius:6,background:selectedBranch===b.id?'var(--amber)':'var(--bg3)',color:selectedBranch===b.id?'#1a0f00':'var(--text)',border:'1px solid var(--border)',fontSize:12,fontWeight:500,cursor:'pointer'}}>
-              {b.name}
-            </button>
-          ))}
-        </div>
-
-        {/* Nav */}
-        <div style={{display:'flex',alignItems:'center',gap:'1rem',padding:'1rem 1.5rem'}}>
-          <div style={{fontSize:18,fontWeight:700}}>CafePOS Pro</div>
-          <div style={{flex:1}}></div>
-          <button onClick={() => setPage('pos')} style={{padding:'8px 16px',borderRadius:8,background:page==='pos'?'var(--amber)':'var(--bg3)',color:page==='pos'?'#1a0f00':'var(--text)',fontWeight:600,fontSize:13,cursor:'pointer'}}>
-            POS
-          </button>
-          <button onClick={() => setPage('orders')} style={{padding:'8px 16px',borderRadius:8,background:page==='orders'?'var(--amber)':'var(--bg3)',color:page==='orders'?'#1a0f00':'var(--text)',fontWeight:600,fontSize:13,cursor:'pointer'}}>
-            Orders
-          </button>
-          <button onClick={() => setPage('products')} style={{padding:'8px 16px',borderRadius:8,background:page==='products'?'var(--amber)':'var(--bg3)',color:page==='products'?'#1a0f00':'var(--text)',fontWeight:600,fontSize:13,cursor:'pointer'}}>
-            Menu
-          </button>
-          <button onClick={() => setPage('cashier')} style={{padding:'8px 16px',borderRadius:8,background:page==='cashier'?'var(--green)':'var(--bg3)',color:page==='cashier'?'white':'var(--text)',fontWeight:600,fontSize:13,cursor:'pointer'}}>
-            💰 Cashier
-          </button>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div style={{flex:1,display:'flex',overflow:'hidden'}}>
-        {page === 'pos' && <POSPage db={db} products={products} categories={categories} showToast={showToast} selectedBranch={selectedBranch} />}
-        {page === 'orders' && <OrdersPage db={db} showToast={showToast} selectedBranch={selectedBranch} />}
-        {page === 'products' && <ProductsPage db={db} products={products} categories={categories} onRefresh={loadData} showToast={showToast} selectedBranch={selectedBranch} />}
-        {page === 'cashier' && <CashierPage db={db} showToast={showToast} selectedBranch={selectedBranch} onRefresh={loadCashRegister} cashRegister={cashRegister} />}
-      </div>
-
-      {/* Toasts */}
-      <div style={{position:'fixed',bottom:'1rem',right:'1rem',display:'flex',flexDirection:'column',gap:'0.5rem',zIndex:1000}}>
-        {toasts.map(t => (
-          <div key={t.id} style={{background:t.type==='error'?'var(--red)':'var(--green)',color:'white',padding:'10px 16px',borderRadius:8,fontSize:13,fontWeight:500,boxShadow:'0 4px 12px rgba(0,0,0,0.3)'}}>
-            {t.msg}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ── POS Page ─────────────────────────────────────────────────────────────────
-function POSPage({ db, products, categories, showToast, selectedBranch }) {
+  const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [branches, setBranches] = useState([]);
+  const [currentBranch, setCurrentBranch] = useState(localStorage.getItem('pos_branch') || '');
+  const [expenses, setExpenses] = useState([]);
+  const [editingExpense, setEditingExpense] = useState(null);
+  const [expenseModalOpen, setExpenseModalOpen] = useState(false);
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [search, setSearch] = useState('');
   const [cart, setCart] = useState([]);
-  const [discountTemplate, setDiscountTemplate] = useState(0);
-  const [customDiscount, setCustomDiscount] = useState(0);
-  const [payment, setPayment] = useState('cash');
   const [note, setNote] = useState('');
-  const [showPayment, setShowPayment] = useState(false);
-  const [selectedDrinkType, setSelectedDrinkType] = useState('all');
+  const [paymentMethod, setPaymentMethod] = useState('cash');
+  const [cashGiven, setCashGiven] = useState('');
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [lastOrder, setLastOrder] = useState(null);
+  const [receiptOpen, setReceiptOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState(null);
+  const [lastDbError, setLastDbError] = useState(null);
+  const [discounts, setDiscounts] = useState(() => {
+    try {
+      const raw = localStorage.getItem('pos_discounts');
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    } catch (e) {}
+    return [
+      { id: 't20', name: '20% off', percent: 20 },
+      { id: 't15', name: '15% off', percent: 15 }
+    ];
+  });
+  const [selectedDiscountId, setSelectedDiscountId] = useState('');
+  const [discountModalOpen, setDiscountModalOpen] = useState(false);
+  const [editingDiscount, setEditingDiscount] = useState(null);
+  const [branchSetupSaving, setBranchSetupSaving] = useState(false);
+  const [branchSetupError, setBranchSetupError] = useState('');
+
+  const CAFE_NAME = 'My Café';
+  const CAFE_ADDRESS = '123 Main Street';
+  const CAFE_TEL = '+63 912 345 6789';
+
+  const showToast = (msg, type='success') => {
+    setToast({msg,type});
+    setTimeout(() => setToast(null), 2500);
+  };
+
+  const createBranch = async ({ name, address }) => {
+    if (!name) { setBranchSetupError('Branch name is required'); return; }
+    setBranchSetupSaving(true); setBranchSetupError('');
+    const { data, error } = await db.from('pos_branches').insert({ name, address: address || null }).select().single();
+    setBranchSetupSaving(false);
+    if (error) {
+      if (/row-level security/i.test(error.message || '') || /policy/i.test(error.message || '')) {
+        setBranchSetupError('Branch creation blocked by Supabase RLS.');
+      } else { setBranchSetupError(error.message || 'Could not create branch'); }
+      return;
+    }
+    if (data?.id) {
+      setCurrentBranch(data.id); localStorage.setItem('pos_branch', data.id);
+      setTab('pos'); loadData(data.id); showToast('Branch created');
+    }
+  };
+
+  const loadData = useCallback(async (overrideBranchId) => {
+    setLoading(true);
+    const { data: bdata } = await db.from('pos_branches').select('*').order('name');
+    const branchList = bdata || [];
+    setBranches(branchList);
+    let branchId = overrideBranchId || currentBranch;
+    if (!branchId || !branchList.some(b => b.id === branchId)) {
+      if (branchList.length) { branchId = branchList[0].id; setCurrentBranch(branchId); localStorage.setItem('pos_branch', branchId); }
+      else { branchId = ''; setCurrentBranch(''); localStorage.removeItem('pos_branch'); }
+    }
+    const proms = [db.from('pos_categories').select('*').order('sort_order')];
+    if (branchId) {
+      proms.push(db.from('pos_products').select('*').eq('branch_id', branchId).order('name'));
+      proms.push(db.from('pos_orders').select('*').eq('branch_id', branchId).order('created_at', { ascending: false }).limit(200));
+      proms.push(db.from('pos_expenses').select('*').eq('branch_id', branchId).order('created_at', { ascending: false }).limit(200));
+    } else {
+      proms.push(db.from('pos_products').select('*').order('name'));
+      proms.push(db.from('pos_orders').select('*').order('created_at', { ascending: false }).limit(200));
+      proms.push(db.from('pos_expenses').select('*').order('created_at', { ascending: false }).limit(200));
+    }
+    const results = await Promise.all(proms);
+    setCategories(results[0].data || []);
+    setProducts(results[1].data || []);
+    setOrders(results[2].data || []);
+    setExpenses(results[3].data || []);
+    setLoading(false);
+  }, [db, currentBranch]);
+
+  useEffect(() => { loadData(); }, [loadData]);
 
   const addToCart = (product) => {
-    setCart(c => {
-      const existing = c.find(x => x.id === product.id);
-      return existing
-        ? c.map(x => x.id === product.id ? {...x, qty: x.qty + 1} : x)
-        : [...c, {...product, qty: 1}];
+    setCart(prev => {
+      const existing = prev.find(i => i.id === product.id);
+      if (existing) return prev.map(i => i.id === product.id ? {...i, qty: i.qty+1} : i);
+      return [...prev, { ...product, qty: 1 }];
     });
   };
 
-  const removeFromCart = (id) => {
-    setCart(c => c.filter(x => x.id !== id));
+  const updateQty = (id, delta) => {
+    setCart(prev => prev.map(i => i.id === id ? {...i, qty: i.qty+delta} : i).filter(i => i.qty > 0));
   };
 
-  const updateQty = (id, qty) => {
-    if (qty <= 0) { removeFromCart(id); return; }
-    setCart(c => c.map(x => x.id === id ? {...x, qty} : x));
-  };
+  const clearCart = () => { setCart([]); setNote(''); setCashGiven(''); setPaymentMethod('cash'); setSelectedDiscountId(''); };
 
   const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  const discountAmount = discountTemplate > 0 ? subtotal * (discountTemplate / 100) : customDiscount;
-  const total = subtotal - discountAmount;
+  const appliedDiscount = (() => { const d = discounts.find(x => x.id === selectedDiscountId); return d ? Number(d.percent) : 0; })();
+  const discountAmount = parseFloat((subtotal * (appliedDiscount / 100)).toFixed(2));
+  const total = parseFloat((subtotal - discountAmount).toFixed(2));
+  const change = paymentMethod === 'cash' ? Math.max(0, parseFloat(cashGiven || 0) - total) : 0;
 
-  const filteredProducts = selectedDrinkType === 'all' 
-    ? products.filter(p => p.available)
-    : products.filter(p => p.available && p.drink_type === selectedDrinkType);
-
-  const drinkCategories = categories.filter(c => c.drink_type);
-  const hasHotDrinks = drinkCategories.some(c => c.drink_type === 'hot');
-  const hasIcedDrinks = drinkCategories.some(c => c.drink_type === 'iced');
-
-  const checkout = async () => {
-    if (cart.length === 0) { showToast('Cart is empty','error'); return; }
+  const processOrder = async () => {
+    if (cart.length === 0) return;
+    if (paymentMethod === 'cash' && parseFloat(cashGiven || 0) < total) { showToast('Cash given is less than total', 'error'); return; }
     const order = {
-      branch_id: selectedBranch,
-      items: cart,
-      subtotal: Math.round(subtotal * 100) / 100,
-      discount: Math.round(discountAmount * 100) / 100,
-      total: Math.round(total * 100) / 100,
-      payment_method: payment,
-      note
+      items: cart.map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty })),
+      subtotal: parseFloat(subtotal.toFixed(2)), discount: parseFloat(discountAmount.toFixed(2)),
+      total: parseFloat(total.toFixed(2)), payment_method: paymentMethod, note: note || null, branch_id: currentBranch || null,
     };
-    const { error } = await db.from('pos_orders').insert(order);
-    if (error) { showToast('Error saving order','error'); }
-    else {
-      showToast('Order completed!');
-      printReceipt(order);
-      setCart([]);
-      setDiscountTemplate(0);
-      setCustomDiscount(0);
-      setNote('');
-      setShowPayment(false);
-    }
+    const { data, error } = await db.from('pos_orders').insert(order).select().single();
+    if (error) { const msg = 'Failed to save order: ' + (error.message || ''); setLastDbError(msg); showToast(msg, 'error'); return; }
+    setLastDbError(null); setLastOrder({ ...data, items: cart, change }); setOrders(prev => [data, ...prev]);
+    setCheckoutOpen(false); setReceiptOpen(true); clearCart(); setSelectedDiscountId('');
+  };
+
+  const openNewExpense = () => { setEditingExpense({ amount:'', description:'' }); setExpenseModalOpen(true); };
+
+  const saveExpense = async () => {
+    if (!editingExpense || !editingExpense.amount) { showToast('Amount required','error'); return; }
+    const amount = parseFloat(editingExpense.amount);
+    if (isNaN(amount) || amount <= 0) { showToast('Enter a valid amount','error'); return; }
+    const today = new Date().toDateString();
+    const todayCashSales = orders.filter(o => new Date(o.created_at).toDateString() === today && (o.payment_method||'').toLowerCase() === 'cash').reduce((s,o) => s + parseFloat(o.total || 0), 0);
+    const todayExpensesSum = expenses.filter(e => new Date(e.created_at).toDateString() === today).reduce((s,e) => s + parseFloat(e.amount || 0), 0);
+    let availableCash = todayCashSales - todayExpensesSum;
+    if (editingExpense.id) { const orig = expenses.find(e => e.id === editingExpense.id); if (orig && new Date(orig.created_at).toDateString() === today) { availableCash += parseFloat(orig.amount || 0); } }
+    if (amount > availableCash) { showToast(`Expense cannot exceed cash on hand (₱${availableCash.toFixed(2)})`, 'error'); return; }
+    const payload = { branch_id: currentBranch || null, amount: amount, description: editingExpense.description || null };
+    let res;
+    if (editingExpense.id) { res = await db.from('pos_expenses').update(payload).eq('id', editingExpense.id).select().single(); }
+    else { res = await db.from('pos_expenses').insert(payload).select().single(); }
+    if (res.error) { showToast('Failed to save expense', 'error'); }
+    else { showToast('Expense saved'); setExpenseModalOpen(false); setEditingExpense(null); loadData(); }
+  };
+
+  const deleteExpense = async (id) => {
+    if (!confirm('Delete this expense?')) return;
+    const { error } = await db.from('pos_expenses').delete().eq('id', id);
+    if (error) { showToast('Failed to delete','error'); } else { showToast('Deleted'); loadData(); }
+  };
+
+  useEffect(() => { try { localStorage.setItem('pos_discounts', JSON.stringify(discounts)); } catch(e){} }, [discounts]);
+
+  const openNewDiscount = () => { setEditingDiscount({ id: null, name: '', percent: '' }); setDiscountModalOpen(true); };
+
+  const saveDiscount = () => {
+    if (!editingDiscount || !editingDiscount.name || editingDiscount.percent === '' ) { showToast('Name and percent required','error'); return; }
+    const pct = parseFloat(editingDiscount.percent);
+    if (isNaN(pct) || pct < 0) { showToast('Percent must be a number','error'); return; }
+    if (editingDiscount.id) { setDiscounts(prev => prev.map(d => d.id === editingDiscount.id ? { ...d, name: editingDiscount.name, percent: pct } : d)); showToast('Discount updated'); }
+    else { setDiscounts(prev => [...prev, { id: Date.now().toString(), name: editingDiscount.name, percent: pct }]); showToast('Discount added'); }
+    setDiscountModalOpen(false); setEditingDiscount(null);
+  };
+
+  const deleteDiscount = (id) => {
+    if (!confirm('Delete this discount?')) return;
+    setDiscounts(prev => prev.filter(d => d.id !== id));
+    if (selectedDiscountId === id) setSelectedDiscountId('');
+    showToast('Discount deleted');
   };
 
   const printReceipt = (order) => {
-    const receiptHTML = `
-      <div style="text-align:center; font-weight:bold; margin-bottom:10px;">
-        ☕ CAFEPOS RECEIPT
-      </div>
-      <div style="border-top:1px dashed black; padding:5px 0; font-size:11px;">
-        ${new Date().toLocaleString()}
-      </div>
-      <div style="border-bottom:1px dashed black; padding:10px 0; font-size:11px;">
-        ${order.items.map(i => `
-          <div style="display:flex; justify-content:space-between;">
-            <span>${i.name} x${i.qty}</span>
-            <span>₱${(i.price * i.qty).toFixed(2)}</span>
-          </div>
-        `).join('')}
-      </div>
-      <div style="font-size:11px; padding:5px 0;">
-        <div style="display:flex; justify-content:space-between;">
-          <span>Subtotal:</span>
-          <span>₱${order.subtotal.toFixed(2)}</span>
-        </div>
-        ${order.discount > 0 ? `
-          <div style="display:flex; justify-content:space-between;">
-            <span>Discount:</span>
-            <span>-₱${order.discount.toFixed(2)}</span>
-          </div>
-        ` : ''}
-        <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:12px; border-top:1px dashed black; padding-top:5px; margin-top:5px;">
-          <span>TOTAL:</span>
-          <span>₱${order.total.toFixed(2)}</span>
-        </div>
-      </div>
-      <div style="text-align:center; padding:10px 0; font-size:10px; color:#666;">
-        Payment: ${order.payment_method}<br/>
-        Thank you!
-      </div>
-    `;
-    document.getElementById('print-area').innerHTML = receiptHTML;
-    window.print();
+    const el = document.getElementById('print-area'); el.style.display = 'block';
+    const date = new Date(order.created_at || Date.now());
+    el.innerHTML = `<div style="text-align:center;margin-bottom:8px"><div style="font-size:16px;font-weight:bold">${CAFE_NAME}</div><div style="font-size:11px">${CAFE_ADDRESS}</div><div style="font-size:11px">Tel: ${CAFE_TEL}</div></div><div style="border-top:1px dashed #000;margin:6px 0"></div><div style="font-size:11px"><div>Order #: ${order.order_number || order.id?.slice(-6).toUpperCase()}</div><div>${date.toLocaleDateString()} ${date.toLocaleTimeString()}</div><div>Payment: ${(order.payment_method||'').toUpperCase()}</div></div><div style="border-top:1px dashed #000;margin:6px 0"></div>${(order.items||[]).map(i => `<div style="display:flex;justify-content:space-between;font-size:12px"><span>${i.name} x${i.qty}</span><span>₱${(i.price * i.qty).toFixed(2)}</span></div>`).join('')}<div style="border-top:1px dashed #000;margin:6px 0"></div><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:bold;margin-top:4px"><span>TOTAL</span><span>₱${parseFloat(order.total).toFixed(2)}</span></div><div style="border-top:1px dashed #000;margin:6px 0"></div><div style="text-align:center;font-size:11px">Thank you! Come again ☕</div>`;
+    window.print(); el.style.display = 'none';
   };
 
+  const filteredProducts = useMemo(() => {
+    return products.filter(p => {
+      const matchCat = activeCategory === 'all' || p.category_id === activeCategory;
+      const matchSearch = !search || p.name.toLowerCase().includes(search.toLowerCase());
+      return matchCat && matchSearch && p.available;
+    });
+  }, [products, activeCategory, search]);
+
+  const todayOrders = useMemo(() => { const today = new Date().toDateString(); return orders.filter(o => new Date(o.created_at).toDateString() === today); }, [orders]);
+  const todayRevenue = todayOrders.reduce((s, o) => s + parseFloat(o.total), 0);
+  const totalRevenue = orders.reduce((s, o) => s + parseFloat(o.total), 0);
+  const paymentBreakdown = useMemo(() => { const map = {}; orders.forEach(o => { map[o.payment_method] = (map[o.payment_method] || 0) + parseFloat(o.total); }); return map; }, [orders]);
+
+  if (loading) return (
+    <div style={{height:'100%',display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:12}}>
+      <div style={{fontSize:32,animation:'pulse 1.5s ease-in-out infinite'}}>☕</div>
+      <div style={{color:'var(--text2)',fontSize:14,fontWeight:500}}>Loading…</div>
+      <style>{`@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }`}</style>
+    </div>
+  );
+
+  if (!loading && branches.length === 0) {
+    return <BranchSetupScreen onCreateBranch={createBranch} saving={branchSetupSaving} error={branchSetupError} />;
+  }
+
   return (
-    <div style={{display:'flex',flex:1,overflow:'hidden',flexDirection:'column'}}>
-      {(hasHotDrinks || hasIcedDrinks) && (
-        <div style={{display:'flex',gap:'0.5rem',padding:'0.75rem 1.5rem',background:'var(--bg2)',borderBottom:'1px solid var(--border)'}}>
-          <button onClick={() => setSelectedDrinkType('all')} style={{padding:'6px 12px',borderRadius:6,background:selectedDrinkType==='all'?'var(--amber)':'var(--bg3)',color:selectedDrinkType==='all'?'#1a0f00':'var(--text)',fontWeight:500,fontSize:12,cursor:'pointer'}}>
-            All
-          </button>
-          {hasHotDrinks && (
-            <button onClick={() => setSelectedDrinkType('hot')} style={{padding:'6px 12px',borderRadius:6,background:selectedDrinkType==='hot'?'var(--red)':'var(--bg3)',color:selectedDrinkType==='hot'?'white':'var(--text)',fontWeight:500,fontSize:12,cursor:'pointer'}}>
-              🔥 Hot
-            </button>
-          )}
-          {hasIcedDrinks && (
-            <button onClick={() => setSelectedDrinkType('iced')} style={{padding:'6px 12px',borderRadius:6,background:selectedDrinkType==='iced'?'var(--blue)':'var(--bg3)',color:selectedDrinkType==='iced'?'white':'var(--text)',fontWeight:500,fontSize:12,cursor:'pointer'}}>
-              ❄️ Iced
-            </button>
-          )}
+    <div style={{height:'100%',display:'flex',flexDirection:'column',overflow:'hidden'}}>
+      {toast && (
+        <div style={{position:'fixed',top:20,left:'50%',transform:'translateX(-50%)',zIndex:1000,
+          background: toast.type==='error' ? 'var(--red)' : 'var(--green)',
+          color:'white',padding:'11px 24px',borderRadius:12,fontSize:14,fontWeight:500,
+          boxShadow:'var(--shadow-lg)',animation:'slideDown 0.3s ease'}}>
+          {toast.msg}
+          <style>{`@keyframes slideDown { from { opacity:0;transform:translateX(-50%) translateY(-10px); } to { opacity:1;transform:translateX(-50%) translateY(0); } }`}</style>
         </div>
       )}
 
-      <div style={{flex:1,padding:'1.5rem',overflow:'auto',display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(140px, 1fr))',gap:'1rem'}}>
-        {filteredProducts.length === 0 ? (
-          <div style={{gridColumn:'1/-1',textAlign:'center',color:'var(--text3)',paddingTop:'2rem'}}>
-            No products available
-          </div>
-        ) : (
-          filteredProducts.map(p => (
-            <button key={p.id} onClick={() => addToCart(p)}
-              style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:12,padding:'1rem',cursor:'pointer',textAlign:'center',transition:'all 0.2s'}}>
-              <div style={{fontSize:32,marginBottom:8}}>🍽️</div>
-              <div style={{fontSize:13,fontWeight:500,marginBottom:4}}>{p.name}</div>
-              <div style={{fontSize:12,color:'var(--text3)'}}>₱{p.price}</div>
-            </button>
-          ))
-        )}
+      {/* Top nav */}
+      <div style={{background:'var(--bg2)',borderBottom:'1px solid var(--border)',padding:'0 1.25rem',
+        display:'flex',alignItems:'center',gap:0,flexShrink:0,boxShadow:'var(--shadow-sm)'}}>
+        <div style={{fontSize:19,fontWeight:700,marginRight:'2rem',letterSpacing:'-0.5px',color:'var(--amber)'}}>☕ Kape sa Harong</div>
+        {[['pos','POS'],['reports','Reports'],['products','Products']].map(([id,label]) => (
+          <button key={id} onClick={() => setTab(id)}
+            style={{padding:'16px 20px',background:'none',color: tab===id ? 'var(--amber)' : 'var(--text3)',
+              fontWeight: tab===id ? 600 : 400, fontSize:14,
+              borderBottom: tab===id ? '2.5px solid var(--amber)' : '2.5px solid transparent',
+              borderRadius:0}}>
+            {label}
+          </button>
+        ))}
+        <div style={{marginLeft:'auto',marginRight:12,display:'flex',alignItems:'center',gap:10}}>
+          <select value={currentBranch} onChange={e => { setCurrentBranch(e.target.value); localStorage.setItem('pos_branch', e.target.value); }}
+            style={{background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text)',padding:'8px 12px',borderRadius:10,fontSize:13,fontWeight:500}}>
+            {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+            {branches.length === 0 && <option value="">No branches</option>}
+          </select>
+        </div>
+        <div style={{fontSize:12,color:'var(--text3)',fontFamily:'JetBrains Mono',fontWeight:500}}>
+          {new Date().toLocaleDateString('en-PH',{weekday:'short',year:'numeric',month:'short',day:'numeric'})}
+        </div>
       </div>
-
-      <div style={{width:330,background:'var(--bg2)',borderLeft:'1px solid var(--border)',display:'flex',flexDirection:'column',overflow:'hidden'}}>
-        <div style={{padding:'1rem',borderBottom:'1px solid var(--border)',fontWeight:600}}>
-          🛒 Cart ({cart.length})
+      {lastDbError && (
+        <div style={{background:'var(--red-bg)',color:'var(--red)',padding:'10px 16px',fontSize:13,borderBottom:'1px solid rgba(196,66,66,0.2)'}}>
+          <strong>Database error:</strong> {lastDbError}
         </div>
+      )}
 
-        <div style={{flex:1,overflow:'auto',padding:'1rem',display:'flex',flexDirection:'column',gap:'0.5rem'}}>
-          {cart.map(item => (
-            <div key={item.id} style={{background:'var(--bg3)',padding:'0.75rem',borderRadius:8,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-              <div style={{flex:1,minWidth:0}}>
-                <div style={{fontSize:12,fontWeight:500}}>{item.name}</div>
-                <div style={{fontSize:11,color:'var(--text3)'}}>₱{item.price}</div>
+      {/* POS Tab */}
+      {tab === 'pos' && (
+        <div style={{flex:1,display:'flex',overflow:'hidden'}}>
+          {/* Left - Menu */}
+          <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden',borderRight:'1px solid var(--border)'}}>
+            <div style={{padding:'14px',borderBottom:'1px solid var(--border)',background:'var(--bg2)'}}>
+              <div style={{position:'relative',marginBottom:12}}>
+                <span style={{position:'absolute',left:14,top:'50%',transform:'translateY(-50%)',color:'var(--text3)',fontSize:15}}>🔍</span>
+                <input value={search} onChange={e => setSearch(e.target.value)}
+                  placeholder="Search menu…"
+                  style={{width:'100%',background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:10,
+                    padding:'10px 14px 10px 40px',color:'var(--text)',fontSize:14}} />
               </div>
-              <div style={{display:'flex',gap:4,alignItems:'center'}}>
-                <button onClick={() => updateQty(item.id, item.qty - 1)} style={{background:'var(--border)',padding:'2px 6px',borderRadius:4,fontSize:11,cursor:'pointer'}}>−</button>
-                <span style={{width:24,textAlign:'center',fontSize:11}}>{item.qty}</span>
-                <button onClick={() => updateQty(item.id, item.qty + 1)} style={{background:'var(--border)',padding:'2px 6px',borderRadius:4,fontSize:11,cursor:'pointer'}}>+</button>
-                <button onClick={() => removeFromCart(item.id)} style={{background:'var(--red-bg)',color:'var(--red)',padding:'2px 6px',borderRadius:4,fontSize:11,fontWeight:600,cursor:'pointer'}}>✕</button>
-              </div>
-            </div>
-          ))}
-          {cart.length === 0 && (
-            <div style={{textAlign:'center',color:'var(--text3)',fontSize:13,paddingTop:'2rem'}}>
-              Cart empty
-            </div>
-          )}
-        </div>
-
-        {cart.length > 0 && (
-          <div style={{padding:'1rem',borderTop:'1px solid var(--border)',display:'flex',flexDirection:'column',gap:'0.75rem'}}>
-            <div style={{display:'flex',justifyContent:'space-between',fontSize:13}}>
-              <span>Subtotal:</span>
-              <span>₱{subtotal.toFixed(2)}</span>
-            </div>
-
-            <div style={{display:'flex',gap:6}}>
-              <button onClick={() => { setDiscountTemplate(0); setCustomDiscount(0); }}
-                style={{flex:1,padding:'6px',borderRadius:6,background:discountTemplate===0?'var(--amber)':'var(--bg3)',color:discountTemplate===0?'#1a0f00':'var(--text)',border:'1px solid var(--border)',fontWeight:600,fontSize:11,cursor:'pointer'}}>
-                No Disc
-              </button>
-              <button onClick={() => { setDiscountTemplate(15); setCustomDiscount(0); }}
-                style={{flex:1,padding:'6px',borderRadius:6,background:discountTemplate===15?'var(--green)':'var(--bg3)',color:discountTemplate===15?'white':'var(--text)',border:'1px solid var(--border)',fontWeight:600,fontSize:11,cursor:'pointer'}}>
-                15%
-              </button>
-              <button onClick={() => { setDiscountTemplate(20); setCustomDiscount(0); }}
-                style={{flex:1,padding:'6px',borderRadius:6,background:discountTemplate===20?'var(--green)':'var(--bg3)',color:discountTemplate===20?'white':'var(--text)',border:'1px solid var(--border)',fontWeight:600,fontSize:11,cursor:'pointer'}}>
-                20%
-              </button>
-            </div>
-
-            {discountTemplate === 0 && (
-              <div style={{display:'flex',alignItems:'center',gap:8,fontSize:12}}>
-                <span>Custom:</span>
-                <input type="number" value={customDiscount} onChange={e => setCustomDiscount(Math.max(0, parseFloat(e.target.value)||0))}
-                  style={{flex:1,padding:'6px 8px',borderRadius:6,background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text)',fontSize:12}} />
-              </div>
-            )}
-
-            {discountAmount > 0 && (
-              <div style={{display:'flex',justifyContent:'space-between',fontSize:13,color:'var(--green)'}}>
-                <span>Discount:</span>
-                <span>-₱{discountAmount.toFixed(2)}</span>
-              </div>
-            )}
-
-            <div style={{display:'flex',justifyContent:'space-between',fontSize:15,fontWeight:700,background:'var(--amber-bg)',padding:'10px',borderRadius:8,border:'1px solid var(--amber)'}}>
-              <span>Total:</span>
-              <span style={{color:'var(--amber)'}}>₱{total.toFixed(2)}</span>
-            </div>
-            <button onClick={() => setShowPayment(true)} style={{width:'100%',background:'var(--amber)',color:'#1a0f00',padding:'12px',borderRadius:8,fontWeight:600,fontSize:14,cursor:'pointer'}}>
-              Checkout →
-            </button>
-            <button onClick={() => setCart([])} style={{width:'100%',background:'var(--bg3)',color:'var(--text2)',padding:'10px',borderRadius:8,fontSize:13,border:'1px solid var(--border)',cursor:'pointer'}}>
-              Clear Cart
-            </button>
-          </div>
-        )}
-
-        {showPayment && (
-          <div style={{position:'absolute',inset:0,background:'rgba(0,0,0,0.5)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:100}}>
-            <div style={{background:'var(--bg2)',borderRadius:12,padding:'2rem',width:340,border:'1px solid var(--border)'}}>
-              <div style={{fontSize:16,fontWeight:700,marginBottom:'1rem'}}>Payment Method</div>
-              <div style={{display:'flex',flexDirection:'column',gap:8,marginBottom:'1rem'}}>
-                {['cash','card','gcash'].map(m => (
-                  <button key={m} onClick={() => setPayment(m)}
-                    style={{padding:'10px',borderRadius:8,background:payment===m?'var(--amber)':'var(--bg3)',color:payment===m?'#1a0f00':'var(--text)',border:'1px solid var(--border)',fontWeight:500,textAlign:'left',textTransform:'capitalize',cursor:'pointer'}}>
-                    {m === 'gcash' ? 'GCash' : m.charAt(0).toUpperCase() + m.slice(1)}
-                  </button>
+              <div style={{display:'flex',gap:8,overflowX:'auto',paddingBottom:4}}>
+                <CatChip active={activeCategory==='all'} onClick={() => setActiveCategory('all')} label="All" />
+                {categories.map(c => (
+                  <CatChip key={c.id} active={activeCategory===c.id} onClick={() => setActiveCategory(c.id)} label={`${c.icon} ${c.name}`} />
                 ))}
               </div>
-              <textarea value={note} onChange={e => setNote(e.target.value)} placeholder="Order note (optional)"
-                style={{width:'100%',padding:'8px',borderRadius:6,border:'1px solid var(--border)',background:'var(--bg3)',color:'var(--text)',fontSize:12,marginBottom:'1rem',resize:'none',height:60}} />
-              <div style={{display:'flex',gap:8}}>
-                <button onClick={() => setShowPayment(false)} style={{flex:1,padding:'10px',borderRadius:6,background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text)',fontWeight:500,cursor:'pointer'}}>Cancel</button>
-                <button onClick={checkout} style={{flex:1,padding:'10px',borderRadius:6,background:'var(--green)',color:'white',fontWeight:600,cursor:'pointer'}}>Complete</button>
-              </div>
+            </div>
+
+            <div style={{flex:1,overflowY:'auto',padding:'14px',
+              display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(155px,1fr))',gap:12,alignContent:'start'}}>
+              {filteredProducts.map(p => (
+                <ProductCard key={p.id} product={p} onAdd={() => addToCart(p)} />
+              ))}
+              {filteredProducts.length === 0 && (
+                <div style={{gridColumn:'1/-1',textAlign:'center',padding:'3rem',color:'var(--text3)'}}>
+                  {search ? `No results for "${search}"` : 'No products in this category'}
+                </div>
+              )}
             </div>
           </div>
-        )}
-      </div>
-    </div>
-  );
-}
 
-// ── Orders Page ───────────────────────────────────────────────────────────────
-function OrdersPage({ db, showToast, selectedBranch }) {
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
+          {/* Right - Cart */}
+          <div style={{width:350,display:'flex',flexDirection:'column',background:'var(--bg2)'}}>
+            <div style={{padding:'16px 18px',borderBottom:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+              <div style={{fontWeight:600,fontSize:16}}>Current Order</div>
+              {cart.length > 0 && (
+                <button onClick={clearCart} style={{background:'var(--red-bg)',color:'var(--red)',padding:'5px 12px',borderRadius:8,fontSize:12,fontWeight:500}}>Clear</button>
+              )}
+            </div>
 
-  useEffect(() => {
-    loadOrders();
-  }, [selectedBranch, db]);
+            <div style={{flex:1,overflowY:'auto',padding:'10px'}}>
+              {cart.length === 0 && (
+                <div style={{textAlign:'center',padding:'3rem 1rem',color:'var(--text3)'}}>
+                  <div style={{fontSize:36,marginBottom:10}}>🛒</div>
+                  <div style={{fontSize:14}}>Tap items to add to order</div>
+                </div>
+              )}
+              {cart.map(item => (
+                <CartItem key={item.id} item={item} onUpdate={(d) => updateQty(item.id, d)} />
+              ))}
+            </div>
 
-  const loadOrders = async () => {
-    setLoading(true);
-    try {
-      const { data } = await db.from('pos_orders').select('*').eq('branch_id', selectedBranch).order('created_at', { ascending: false }).limit(50);
-      if (data) setOrders(data);
-    } catch (e) {
-      console.error('Load orders error:', e);
-    }
-    setLoading(false);
-  };
+            <div style={{padding:'0 12px 10px'}}>
+              <input value={note} onChange={e => setNote(e.target.value)}
+                placeholder="Order note (optional)"
+                style={{width:'100%',background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:10,
+                  padding:'9px 14px',color:'var(--text)',fontSize:13}} />
+            </div>
 
-  return (
-    <div style={{flex:1,padding:'1.5rem',overflow:'auto'}}>
-      <div style={{marginBottom:'1.5rem'}}>
-        <div style={{fontSize:18,fontWeight:700,marginBottom:6}}>Order History</div>
-        <button onClick={loadOrders} style={{padding:'8px 12px',borderRadius:6,background:'var(--bg2)',border:'1px solid var(--border)',color:'var(--text2)',fontSize:12,cursor:'pointer'}}>
-          ↻ Refresh
-        </button>
-      </div>
-
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(300px, 1fr))',gap:'1rem'}}>
-        {loading ? (
-          <div style={{color:'var(--text3)'}}>Loading…</div>
-        ) : orders.length === 0 ? (
-          <div style={{color:'var(--text3)'}}>No orders</div>
-        ) : (
-          orders.map(order => (
-            <div key={order.id} style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:12,padding:'1rem'}}>
-              <div style={{display:'flex',justifyContent:'space-between',marginBottom:'0.5rem'}}>
-                <div style={{fontWeight:700}}>#{order.order_number}</div>
-                <div style={{fontSize:12,color:'var(--text3)'}}>{new Date(order.created_at).toLocaleDateString()}</div>
+            <div style={{padding:'12px 18px',borderTop:'1px solid var(--border)'}}>
+              <Row label="Subtotal" value={`₱${subtotal.toFixed(2)}`} />
+              <div style={{display:'flex',alignItems:'center',gap:8,margin:'10px 0'}}>
+                <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                  {discounts.map(d => (
+                    <button key={d.id} onClick={() => setSelectedDiscountId(prev => prev === d.id ? '' : d.id)}
+                      style={{padding:'6px 12px',borderRadius:8,fontSize:12,fontWeight:600,
+                        background: selectedDiscountId === d.id ? 'var(--amber)' : 'var(--bg3)',
+                        color: selectedDiscountId === d.id ? '#fff' : 'var(--text2)',
+                        border: `1px solid ${selectedDiscountId === d.id ? 'var(--amber)' : 'var(--border)'}`}}>
+                      {d.name}
+                    </button>
+                  ))}
+                </div>
+                <button onClick={() => { setEditingDiscount(null); setDiscountModalOpen(true); }}
+                  style={{marginLeft:'auto',background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text3)',padding:'6px 10px',borderRadius:8,fontSize:11}}>⚙️</button>
               </div>
-              <div style={{fontSize:12,color:'var(--text2)',marginBottom:'0.75rem'}}>
-                {order.items.length} items • {order.payment_method}
-              </div>
-              <div style={{display:'flex',justifyContent:'space-between',fontSize:14,fontWeight:600,background:'var(--amber-bg)',padding:'8px',borderRadius:6,border:'1px solid var(--amber)'}}>
-                <span>Total:</span>
-                <span style={{color:'var(--amber)'}}>₱{parseFloat(order.total).toFixed(2)}</span>
+              {appliedDiscount > 0 && <Row label={`Discount (${appliedDiscount}%)`} value={`-₱${discountAmount.toFixed(2)}`} />}
+              <div style={{display:'flex',justifyContent:'space-between',fontWeight:700,fontSize:20,
+                margin:'10px 0',color:'var(--amber)'}}>
+                <span>Total</span><span>₱{total.toFixed(2)}</span>
               </div>
             </div>
-          ))
-        )}
+
+            <div style={{padding:'0 12px 10px',display:'flex',gap:8}}>
+              {[['cash','💵 Cash'],['card','💳 Card'],['gcash','📱 GCash'],['maya','🟢 Maya']].map(([k,l]) => (
+                <button key={k} onClick={() => setPaymentMethod(k)}
+                  style={{flex:1,padding:'9px 4px',borderRadius:10,fontSize:11,fontWeight:500,
+                    background: paymentMethod===k ? 'var(--amber)' : 'var(--bg3)',
+                    color: paymentMethod===k ? '#fff' : 'var(--text2)',
+                    border:`1px solid ${paymentMethod===k ? 'var(--amber)' : 'var(--border)'}`,
+                    boxShadow: paymentMethod===k ? '0 2px 6px rgba(192,112,43,0.25)' : 'none'}}>
+                  {l}
+                </button>
+              ))}
+            </div>
+
+            {paymentMethod === 'cash' && cart.length > 0 && (
+              <div style={{padding:'0 12px 10px'}}>
+                <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:8}}>
+                  {[100,200,300,400,500,1000].map(a => (
+                    <button key={a} onClick={() => { const s = parseFloat(a).toFixed(2); setCashGiven(prev => (parseFloat(prev||0).toFixed(2) === s) ? '' : s); }}
+                      style={{padding:'8px 11px',borderRadius:8,fontSize:13,fontWeight:600,
+                        background: parseFloat(cashGiven||0) === a ? 'var(--amber)' : 'var(--bg3)',
+                        color: parseFloat(cashGiven||0) === a ? '#fff' : 'var(--text2)',
+                        border: `1px solid ${parseFloat(cashGiven||0) === a ? 'var(--amber)' : 'var(--border)'}`}}>
+                      ₱{a}
+                    </button>
+                  ))}
+                  <button onClick={() => { const s = total.toFixed(2); setCashGiven(prev => (parseFloat(prev||0).toFixed(2) === s) ? '' : s); }}
+                    style={{padding:'8px 11px',borderRadius:8,fontSize:12,fontWeight:500,background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text2)'}}>
+                    Exact
+                  </button>
+                </div>
+                <input value={cashGiven} onChange={e => setCashGiven(e.target.value)} type="number"
+                  placeholder="Cash given"
+                  style={{width:'100%',background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:10,
+                    padding:'9px 14px',color:'var(--text)',fontSize:14}} />
+                {cashGiven && parseFloat(cashGiven) >= total && (
+                  <div style={{fontSize:13,color:'var(--green)',marginTop:8,fontWeight:600}}>
+                    Change: ₱{(parseFloat(cashGiven) - total).toFixed(2)}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div style={{padding:'0 12px 16px'}}>
+              <button onClick={processOrder} disabled={cart.length === 0}
+                style={{width:'100%',padding:'14px',background: cart.length > 0 ? 'var(--amber)' : 'var(--bg4)',
+                  color: cart.length > 0 ? '#fff' : 'var(--text3)',
+                  borderRadius:12,fontWeight:700,fontSize:16,
+                  opacity: cart.length > 0 ? 1 : 0.5,
+                  boxShadow: cart.length > 0 ? '0 4px 12px rgba(192,112,43,0.3)' : 'none'}}>
+                {cart.length > 0 ? `Charge ₱${total.toFixed(2)}` : 'Add items to order'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reports Tab */}
+      {tab === 'reports' && (
+        <div style={{flex:1,overflowY:'auto',padding:'1.5rem'}}>
+          {(() => {
+            const todayCashSales = todayOrders.filter(o => (o.payment_method||'').toLowerCase() === 'cash').reduce((s,o) => s + parseFloat(o.total || 0), 0);
+            const todayExpenses2 = expenses.filter(e => new Date(e.created_at).toDateString() === new Date().toDateString());
+            const todayExpensesTotal = todayExpenses2.reduce((s,e) => s + parseFloat(e.amount || 0), 0);
+            const cashOnHand = todayCashSales - todayExpensesTotal;
+            return (
+              <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:14,marginBottom:'1.5rem'}}>
+                <StatCard label="Today's Revenue" value={`₱${todayRevenue.toFixed(2)}`} sub={`${todayOrders.length} orders`} color="var(--amber)" />
+                <StatCard label="All-Time Revenue" value={`₱${totalRevenue.toFixed(2)}`} sub={`${orders.length} total orders`} color="var(--green)" />
+                <StatCard label="Cash On Hand" value={`₱${cashOnHand.toFixed(2)}`} sub={`Sales ₱${todayCashSales.toFixed(2)} · Exp ₱${todayExpensesTotal.toFixed(2)}`} color="var(--green)" />
+                {Object.entries(paymentBreakdown).map(([method, tot]) => (
+                  <StatCard key={method} label={method.charAt(0).toUpperCase()+method.slice(1)} value={`₱${tot.toFixed(2)}`} sub="payment method" color="var(--blue)" />
+                ))}
+              </div>
+            );
+          })()}
+
+          <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',overflow:'hidden',boxShadow:'var(--shadow-sm)'}}>
+            <div style={{padding:'14px 18px',borderBottom:'1px solid var(--border)',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+              <div style={{fontWeight:600,fontSize:15}}>Expenses</div>
+              <button onClick={openNewExpense} style={{background:'var(--amber-bg)',border:'1px solid var(--amber)',color:'var(--amber)',padding:'7px 14px',borderRadius:8,fontWeight:500,fontSize:13}}>+ Add Expense</button>
+            </div>
+            <div style={{overflowX:'auto'}}>
+              <table style={{width:'100%',borderCollapse:'collapse',fontSize:13}}>
+                <thead>
+                  <tr style={{background:'var(--bg3)'}}>
+                    <th style={{padding:'10px 14px',textAlign:'left',color:'var(--text3)',fontWeight:500}}>Amount</th>
+                    <th style={{padding:'10px 14px',textAlign:'left',color:'var(--text3)',fontWeight:500}}>Description</th>
+                    <th style={{padding:'10px 14px',textAlign:'left',color:'var(--text3)',fontWeight:500}}>Date</th>
+                    <th style={{padding:'10px 14px',textAlign:'right',color:'var(--text3)',fontWeight:500}}></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {expenses.map(exp => (
+                    <tr key={exp.id} style={{borderTop:'1px solid var(--border)'}}>
+                      <td style={{padding:'10px 14px',fontWeight:600}}>₱{parseFloat(exp.amount).toFixed(2)}</td>
+                      <td style={{padding:'10px 14px',color:'var(--text2)'}}>{exp.description || '—'}</td>
+                      <td style={{padding:'10px 14px',color:'var(--text3)',fontSize:12}}>{new Date(exp.created_at).toLocaleString()}</td>
+                      <td style={{padding:'10px 14px',textAlign:'right'}}>
+                        <button onClick={() => { setEditingExpense(exp); setExpenseModalOpen(true); }} style={{background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text2)',padding:'5px 10px',borderRadius:8,marginRight:6,fontSize:12}}>Edit</button>
+                        <button onClick={() => deleteExpense(exp.id)} style={{background:'var(--red-bg)',border:'1px solid var(--red)',color:'var(--red)',padding:'5px 10px',borderRadius:8,fontSize:12}}>Del</button>
+                      </td>
+                    </tr>
+                  ))}
+                  {expenses.length === 0 && <tr><td colSpan={4} style={{padding:'16px',color:'var(--text3)',textAlign:'center'}}>No expenses recorded</td></tr>}
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{padding:'14px 18px',borderTop:'1px solid var(--border)',fontWeight:600,fontSize:15}}>Recent Orders</div>
+            <div style={{overflowX:'auto'}}>
+              <table style={{width:'100%',borderCollapse:'collapse',fontSize:13}}>
+                <thead>
+                  <tr style={{background:'var(--bg3)'}}>
+                    {['#','Date','Items','Payment','Total',''].map(h => (
+                      <th key={h} style={{padding:'10px 14px',textAlign:'left',color:'var(--text3)',fontWeight:500,fontSize:12}}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.slice(0,50).map((o,i) => (
+                    <tr key={o.id} style={{borderTop:'1px solid var(--border)',background: i%2===0 ? 'transparent' : 'var(--bg3)'}}>
+                      <td style={{padding:'10px 14px',fontFamily:'JetBrains Mono',fontSize:12,color:'var(--text3)'}}>#{o.order_number || o.id.slice(-6)}</td>
+                      <td style={{padding:'10px 14px',color:'var(--text2)',whiteSpace:'nowrap'}}>{new Date(o.created_at).toLocaleString('en-PH',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td>
+                      <td style={{padding:'10px 14px',color:'var(--text2)'}}>{Array.isArray(o.items) ? o.items.reduce((s,i)=>s+i.qty,0) : '—'} items</td>
+                      <td style={{padding:'10px 14px'}}>
+                        <span style={{background:'var(--bg3)',border:'1px solid var(--border)',padding:'3px 10px',borderRadius:8,fontSize:11,fontWeight:500,textTransform:'capitalize'}}>{o.payment_method}</span>
+                      </td>
+                      <td style={{padding:'10px 14px',fontWeight:600,color:'var(--amber)'}}>₱{parseFloat(o.total).toFixed(2)}</td>
+                      <td style={{padding:'10px 14px'}}>
+                        <button onClick={() => printReceipt(o)}
+                          style={{background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text2)',padding:'5px 12px',borderRadius:8,fontSize:11,fontWeight:500}}>
+                          🖨 Print
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Products Tab */}
+      {tab === 'products' && (
+        <ProductsManager db={db} categories={categories} products={products} onRefresh={loadData} showToast={showToast} currentBranch={currentBranch} />
+      )}
+
+      {/* Receipt Modal */}
+      {receiptOpen && lastOrder && (
+        <Modal onClose={() => setReceiptOpen(false)}>
+          <div style={{textAlign:'center',marginBottom:'1.5rem'}}>
+            <div style={{fontSize:52,marginBottom:10}}>✅</div>
+            <div style={{fontSize:22,fontWeight:700}}>Order Complete</div>
+            <div style={{color:'var(--text2)',fontSize:14,marginTop:4}}>#{lastOrder.order_number || lastOrder.id?.slice(-6).toUpperCase()}</div>
+          </div>
+          <div style={{background:'var(--bg3)',borderRadius:12,padding:'1.25rem',marginBottom:'1.25rem',fontSize:14}}>
+            {lastOrder.items?.map(i => (
+              <div key={i.id} style={{display:'flex',justifyContent:'space-between',padding:'5px 0',color:'var(--text2)'}}>
+                <span>{i.name} × {i.qty}</span>
+                <span>₱{(i.price*i.qty).toFixed(2)}</span>
+              </div>
+            ))}
+            <div style={{borderTop:'1px solid var(--border)',marginTop:10,paddingTop:10}}>
+              <Row label="Subtotal" value={`₱${parseFloat(lastOrder.subtotal).toFixed(2)}`} />
+              <div style={{display:'flex',justifyContent:'space-between',fontWeight:700,fontSize:18,marginTop:8,color:'var(--amber)'}}>
+                <span>Total</span><span>₱{parseFloat(lastOrder.total).toFixed(2)}</span>
+              </div>
+              {lastOrder.change > 0 && (
+                <div style={{display:'flex',justifyContent:'space-between',color:'var(--green)',fontWeight:600,marginTop:6}}>
+                  <span>Change</span><span>₱{parseFloat(lastOrder.change).toFixed(2)}</span>
+                </div>
+              )}
+            </div>
+          </div>
+          <div style={{display:'flex',gap:10}}>
+            <button onClick={() => printReceipt(lastOrder)}
+              style={{flex:1,padding:'12px',background:'var(--bg3)',border:'1px solid var(--border)',
+                color:'var(--text)',borderRadius:12,fontWeight:500,fontSize:14}}>
+              🖨 Print Receipt
+            </button>
+            <button onClick={() => setReceiptOpen(false)}
+              style={{flex:1,padding:'12px',background:'var(--amber)',color:'#fff',
+                borderRadius:12,fontWeight:700,fontSize:14,boxShadow:'0 2px 8px rgba(192,112,43,0.3)'}}>
+              New Order
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {expenseModalOpen && (
+        <Modal onClose={() => { setExpenseModalOpen(false); setEditingExpense(null); }}>
+          <div style={{fontWeight:700,fontSize:20,marginBottom:16}}>{editingExpense && editingExpense.id ? 'Edit Expense' : 'Add Expense'}</div>
+          <div style={{marginBottom:12}}>
+            <label style={{display:'block',fontSize:13,color:'var(--text2)',marginBottom:6,fontWeight:500}}>Amount (₱)</label>
+            <input value={editingExpense?.amount || ''} onChange={e => setEditingExpense(se => ({...(se||{}), amount: e.target.value}))} type="number" style={inputStyle} />
+          </div>
+          <div style={{marginBottom:16}}>
+            <label style={{display:'block',fontSize:13,color:'var(--text2)',marginBottom:6,fontWeight:500}}>Description</label>
+            <input value={editingExpense?.description || ''} onChange={e => setEditingExpense(se => ({...(se||{}), description: e.target.value}))} style={inputStyle} />
+          </div>
+          <div style={{display:'flex',gap:10}}>
+            <button onClick={() => { setExpenseModalOpen(false); setEditingExpense(null); }} style={{flex:1,padding:'11px',background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text2)',borderRadius:10,fontWeight:500}}>Cancel</button>
+            <button onClick={saveExpense} style={{flex:1,padding:'11px',background:'var(--amber)',color:'#fff',borderRadius:10,fontWeight:700,boxShadow:'0 2px 8px rgba(192,112,43,0.3)'}}>Save</button>
+          </div>
+        </Modal>
+      )}
+
+      {discountModalOpen && (
+        <Modal onClose={() => { setDiscountModalOpen(false); setEditingDiscount(null); }}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
+            <div style={{fontWeight:700,fontSize:20}}>Manage Discounts</div>
+            <button onClick={openNewDiscount} style={{background:'var(--amber-bg)',border:'1px solid var(--amber)',color:'var(--amber)',padding:'7px 14px',borderRadius:8,fontWeight:500,fontSize:13}}>+ New</button>
+          </div>
+          <div style={{marginBottom:12}}>
+            {discounts.length === 0 && <div style={{color:'var(--text3)',padding:'10px 0'}}>No discounts defined.</div>}
+            {discounts.map(d => (
+              <div key={d.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'10px 0',borderBottom:'1px solid var(--border)'}}>
+                <div><div style={{fontWeight:600}}>{d.name}</div><div style={{fontSize:12,color:'var(--text3)'}}>{d.percent}%</div></div>
+                <div style={{display:'flex',gap:8}}>
+                  <button onClick={() => { setEditingDiscount(d); }} style={{background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text2)',padding:'6px 12px',borderRadius:8,fontSize:12}}>Edit</button>
+                  <button onClick={() => deleteDiscount(d.id)} style={{background:'var(--red-bg)',border:'1px solid var(--red)',color:'var(--red)',padding:'6px 12px',borderRadius:8,fontSize:12}}>Del</button>
+                </div>
+              </div>
+            ))}
+          </div>
+          {editingDiscount && (
+            <>
+              <div style={{marginBottom:10}}>
+                <label style={{display:'block',fontSize:13,color:'var(--text2)',marginBottom:6,fontWeight:500}}>Name</label>
+                <input value={editingDiscount?.name || ''} onChange={e => setEditingDiscount(se => ({...(se||{}), name: e.target.value}))} style={inputStyle} />
+              </div>
+              <div style={{marginBottom:14}}>
+                <label style={{display:'block',fontSize:13,color:'var(--text2)',marginBottom:6,fontWeight:500}}>Percent</label>
+                <input value={editingDiscount?.percent || ''} onChange={e => setEditingDiscount(se => ({...(se||{}), percent: e.target.value}))} type="number" style={inputStyle} />
+              </div>
+              <div style={{display:'flex',gap:10}}>
+                <button onClick={() => { setDiscountModalOpen(false); setEditingDiscount(null); }} style={{flex:1,padding:'11px',background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text2)',borderRadius:10,fontWeight:500}}>Cancel</button>
+                <button onClick={saveDiscount} style={{flex:1,padding:'11px',background:'var(--amber)',color:'#fff',borderRadius:10,fontWeight:700}}>Save</button>
+              </div>
+            </>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function CatChip({ active, onClick, label }) {
+  return (
+    <button onClick={onClick} style={{
+      whiteSpace:'nowrap',padding:'7px 16px',borderRadius:22,fontSize:13,fontWeight: active ? 600 : 400,
+      background: active ? 'var(--amber)' : 'var(--bg3)',
+      color: active ? '#fff' : 'var(--text2)',
+      border: `1px solid ${active ? 'var(--amber)' : 'var(--border)'}`,
+      boxShadow: active ? '0 2px 6px rgba(192,112,43,0.25)' : 'none'
+    }}>{label}</button>
+  );
+}
+
+function ProductCard({ product, onAdd }) {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <button onPointerDown={() => setPressed(true)} onPointerUp={() => setPressed(false)} onPointerLeave={() => setPressed(false)}
+      onClick={onAdd}
+      style={{
+        background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',
+        padding:'16px 14px',textAlign:'left',cursor:'pointer',
+        transform: pressed ? 'scale(0.96)' : 'scale(1)',
+        boxShadow: pressed ? 'none' : 'var(--shadow-sm)',
+        display:'flex',flexDirection:'column',gap:8
+      }}>
+      <div style={{fontSize:26}}>{product.icon || '🍽️'}</div>
+      <div style={{fontSize:13,fontWeight:500,color:'var(--text)',lineHeight:1.3}}>{product.name}</div>
+      <div style={{fontSize:15,fontWeight:700,color:'var(--amber)'}}>₱{parseFloat(product.price).toFixed(2)}</div>
+    </button>
+  );
+}
+
+function CartItem({ item, onUpdate }) {
+  return (
+    <div style={{display:'flex',alignItems:'center',gap:10,padding:'10px 12px',
+      background:'var(--bg3)',borderRadius:12,marginBottom:8,border:'1px solid var(--border)'}}>
+      <div style={{flex:1,minWidth:0}}>
+        <div style={{fontSize:13,fontWeight:500,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{item.name}</div>
+        <div style={{fontSize:12,color:'var(--text3)'}}>₱{item.price.toFixed(2)} each</div>
+      </div>
+      <div style={{display:'flex',alignItems:'center',gap:6}}>
+        <button onClick={() => onUpdate(-1)} style={{width:28,height:28,borderRadius:8,background:'var(--bg4)',
+          color:'var(--text2)',fontSize:16,display:'flex',alignItems:'center',justifyContent:'center',border:'1px solid var(--border)'}}>−</button>
+        <span style={{fontSize:14,fontWeight:600,minWidth:18,textAlign:'center'}}>{item.qty}</span>
+        <button onClick={() => onUpdate(1)} style={{width:28,height:28,borderRadius:8,background:'var(--amber)',
+          color:'#fff',fontSize:16,display:'flex',alignItems:'center',justifyContent:'center'}}>+</button>
+      </div>
+      <div style={{fontSize:13,fontWeight:600,color:'var(--amber)',minWidth:58,textAlign:'right'}}>
+        ₱{(item.price * item.qty).toFixed(2)}
       </div>
     </div>
   );
 }
 
-// ── Products Page ──────────────────────────────────────────────────────────────
-function ProductsPage({ db, products, categories, onRefresh, showToast, selectedBranch }) {
-  const [form, setForm] = useState({name:'',price:'',category_id:'',available:true,drink_type:''});
+function Row({ label, value, muted }) {
+  return (
+    <div style={{display:'flex',justifyContent:'space-between',fontSize:13,color: muted ? 'var(--text3)' : 'var(--text2)',marginBottom:4}}>
+      <span>{label}</span><span style={{fontWeight:500}}>{value}</span>
+    </div>
+  );
+}
+
+function StatCard({ label, value, sub, color }) {
+  return (
+    <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'1.25rem',boxShadow:'var(--shadow-sm)'}}>
+      <div style={{fontSize:12,color:'var(--text3)',marginBottom:6,fontWeight:500,textTransform:'uppercase',letterSpacing:'0.5px'}}>{label}</div>
+      <div style={{fontSize:24,fontWeight:700,color: color || 'var(--text)',marginBottom:4}}>{value}</div>
+      <div style={{fontSize:12,color:'var(--text3)'}}>{sub}</div>
+    </div>
+  );
+}
+
+function Modal({ children, onClose }) {
+  return (
+    <div style={{position:'fixed',inset:0,background:'rgba(44,36,24,0.5)',backdropFilter:'blur(4px)',display:'flex',
+      alignItems:'center',justifyContent:'center',zIndex:100,padding:'1rem'}} onClick={onClose}>
+      <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:18,
+        padding:'1.75rem',width:'100%',maxWidth:440,maxHeight:'90%',overflowY:'auto',boxShadow:'var(--shadow-lg)'}}
+        onClick={e => e.stopPropagation()}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function ProductsManager({ db, categories, products, onRefresh, showToast, currentBranch }) {
+  const [form, setForm] = useState({ name:'', price:'', category_id:'', icon:'🍽️', available:true });
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [catForm, setCatForm] = useState({ name:'', icon:'☕' });
   const [showCatForm, setShowCatForm] = useState(false);
-  const [catForm, setCatForm] = useState({name:'',icon:'☕',drink_type:''});
+  const [branchesList, setBranchesList] = useState([]);
+  const [branchForm, setBranchForm] = useState({ name:'', address:'' });
 
   const save = async () => {
     if (!form.name || !form.price) { showToast('Name and price required','error'); return; }
     setSaving(true);
-    const data = { branch_id: selectedBranch, name: form.name, price: parseFloat(form.price), category_id: form.category_id || null, available: form.available, drink_type: form.drink_type || null };
-    const op = editing
-      ? db.from('pos_products').update(data).eq('id', editing)
-      : db.from('pos_products').insert(data);
+    const data = { name: form.name, price: parseFloat(form.price), category_id: form.category_id || null, available: form.available };
+    if (currentBranch) data.branch_id = currentBranch;
+    const op = editing ? db.from('pos_products').update(data).eq('id', editing) : db.from('pos_products').insert(data);
     const { error } = await op;
-    if (error) { showToast('Error','error'); }
-    else { showToast(editing ? 'Updated' : 'Added'); setForm({name:'',price:'',category_id:'',available:true,drink_type:''}); setEditing(null); onRefresh(); }
+    if (error) { showToast('Error saving product','error'); }
+    else { showToast(editing ? 'Product updated' : 'Product added'); setForm({name:'',price:'',category_id:'',icon:'🍽️',available:true}); setEditing(null); onRefresh(); }
     setSaving(false);
   };
 
-  const del = async (id) => {
-    if (!confirm('Delete?')) return;
-    await db.from('pos_products').delete().eq('id', id);
-    onRefresh(); showToast('Deleted');
-  };
-
-  const saveCategory = async () => {
-    if (!catForm.name) return;
-    await db.from('pos_categories').insert({ branch_id: selectedBranch, name: catForm.name, icon: catForm.icon, drink_type: catForm.drink_type || null, sort_order: categories.length+1 });
-    setCatForm({name:'',icon:'☕',drink_type:''}); setShowCatForm(false); onRefresh();
-  };
-
-  const editProduct = (p) => {
-    setEditing(p.id);
-    setForm({ name: p.name, price: String(p.price), category_id: p.category_id || '', available: p.available, drink_type: p.drink_type || '' });
-  };
+  const toggle = async (product) => { await db.from('pos_products').update({ available: !product.available }).eq('id', product.id); onRefresh(); };
+  const del = async (id) => { if (!confirm('Delete this product?')) return; await db.from('pos_products').delete().eq('id', id); onRefresh(); showToast('Product deleted'); };
+  const saveCategory = async () => { if (!catForm.name) return; await db.from('pos_categories').insert({ name: catForm.name, icon: catForm.icon, sort_order: categories.length+1 }); setCatForm({name:'',icon:'☕'}); setShowCatForm(false); onRefresh(); };
+  const loadBranches = async () => { const { data } = await db.from('pos_branches').select('*').order('name'); setBranchesList(data || []); };
+  useEffect(() => { loadBranches(); }, []);
+  const saveBranch = async () => { if (!branchForm.name) return; await db.from('pos_branches').insert({ name: branchForm.name, address: branchForm.address }); setBranchForm({ name:'', address:'' }); loadBranches(); onRefresh(); };
+  const deleteBranch = async (id) => { if (!confirm('Delete branch?')) return; await db.from('pos_branches').delete().eq('id', id); loadBranches(); onRefresh(); };
+  const editProduct = (p) => { setEditing(p.id); setForm({ name: p.name, price: String(p.price), category_id: p.category_id || '', icon: '🍽️', available: p.available }); };
 
   return (
     <div style={{flex:1,overflowY:'auto',padding:'1.5rem',display:'grid',gridTemplateColumns:'1fr 1fr',gap:'1.5rem',alignItems:'start'}}>
       <div>
-        <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'1.25rem',marginBottom:'1rem'}}>
-          <div style={{fontWeight:600,marginBottom:'1rem',fontSize:15}}>{editing ? 'Edit' : 'Add'} Product</div>
+        <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'1.5rem',marginBottom:'1rem',boxShadow:'var(--shadow-sm)'}}>
+          <div style={{fontWeight:600,marginBottom:'1.25rem',fontSize:16}}>{editing ? 'Edit Product' : 'Add Product'}</div>
           <Field label="Name">
-            <input value={form.name} onChange={e => setForm(f=>({...f,name:e.target.value}))} placeholder="e.g. Latte"
-              style={inputStyle} />
+            <input value={form.name} onChange={e => setForm(f=>({...f,name:e.target.value}))} placeholder="e.g. Latte" style={inputStyle} />
           </Field>
           <Field label="Price (₱)">
-            <input value={form.price} onChange={e => setForm(f=>({...f,price:e.target.value}))} type="number" placeholder="0.00"
-              style={inputStyle} />
+            <input value={form.price} onChange={e => setForm(f=>({...f,price:e.target.value}))} type="number" placeholder="0.00" style={inputStyle} />
           </Field>
           <Field label="Category">
             <select value={form.category_id} onChange={e => setForm(f=>({...f,category_id:e.target.value}))} style={inputStyle}>
@@ -828,236 +979,99 @@ function ProductsPage({ db, products, categories, onRefresh, showToast, selected
               {categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
             </select>
           </Field>
-          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:'1rem'}}>
+          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:'1.25rem'}}>
             <input type="checkbox" checked={form.available} onChange={e => setForm(f=>({...f,available:e.target.checked}))} id="avail" />
-            <label htmlFor="avail" style={{fontSize:13,color:'var(--text2)',cursor:'pointer'}}>Available</label>
+            <label htmlFor="avail" style={{fontSize:13,color:'var(--text2)',cursor:'pointer'}}>Available for sale</label>
           </div>
           <div style={{display:'flex',gap:8}}>
             {editing && (
-              <button onClick={() => { setEditing(null); setForm({name:'',price:'',category_id:'',available:true,drink_type:''}); }}
-                style={{flex:1,padding:'10px',background:'var(--bg3)',border:'1px solid var(--border2)',color:'var(--text2)',borderRadius:8,fontSize:13,cursor:'pointer'}}>Cancel</button>
+              <button onClick={() => { setEditing(null); setForm({name:'',price:'',category_id:'',icon:'🍽️',available:true}); }}
+                style={{flex:1,padding:'11px',background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text2)',borderRadius:10,fontSize:13,fontWeight:500}}>Cancel</button>
             )}
             <button onClick={save} disabled={saving}
-              style={{flex:2,padding:'10px',background:'var(--amber)',color:'#1a0f00',borderRadius:8,fontWeight:600,fontSize:14,cursor:'pointer',opacity:saving?0.7:1}}>
-              {saving ? 'Saving…' : editing ? 'Update' : 'Add'}
+              style={{flex:2,padding:'11px',background:'var(--amber)',color:'#fff',borderRadius:10,fontWeight:600,fontSize:14,boxShadow:'0 2px 8px rgba(192,112,43,0.3)'}}>
+              {saving ? 'Saving…' : editing ? 'Update Product' : 'Add Product'}
             </button>
           </div>
         </div>
 
-        <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'1.25rem'}}>
+        <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'1.5rem',boxShadow:'var(--shadow-sm)'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1rem'}}>
-            <div style={{fontWeight:600,fontSize:15}}>Categories</div>
-            <button onClick={() => setShowCatForm(!showCatForm)} style={{background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text2)',padding:'4px 12px',borderRadius:6,fontSize:12,cursor:'pointer'}}>
+            <div style={{fontWeight:600,fontSize:16}}>Categories</div>
+            <button onClick={() => setShowCatForm(!showCatForm)} style={{background:'var(--amber-bg)',border:'1px solid var(--amber)',color:'var(--amber)',padding:'6px 14px',borderRadius:8,fontSize:12,fontWeight:500}}>
               {showCatForm ? 'Cancel' : '+ Add'}
             </button>
           </div>
           {showCatForm && (
-            <div style={{display:'flex',gap:8,marginBottom:'1rem',flexWrap:'wrap'}}>
-              <input value={catForm.icon} onChange={e => setCatForm(f=>({...f,icon:e.target.value}))} placeholder="☕"
-                style={{width:48,padding:'8px 4px',borderRadius:6,background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text)',fontSize:12,textAlign:'center'}} />
-              <input value={catForm.name} onChange={e => setCatForm(f=>({...f,name:e.target.value}))} placeholder="Category"
-                style={{flex:1,minWidth:120,padding:'8px 10px',borderRadius:6,background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text)',fontSize:12}} />
-              <select value={catForm.drink_type} onChange={e => setCatForm(f=>({...f,drink_type:e.target.value}))} style={{padding:'8px 8px',borderRadius:6,background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text)',fontSize:12}}>
-                <option value="">Type</option>
-                <option value="hot">🔥 Hot</option>
-                <option value="iced">❄️ Iced</option>
-              </select>
-              <button onClick={saveCategory} style={{background:'var(--amber)',color:'#1a0f00',padding:'8px 12px',borderRadius:8,fontWeight:600,fontSize:13,cursor:'pointer'}}>Add</button>
+            <div style={{display:'flex',gap:8,marginBottom:'1rem'}}>
+              <input value={catForm.icon} onChange={e => setCatForm(f=>({...f,icon:e.target.value}))} placeholder="🍵"
+                style={{...inputStyle,width:50,textAlign:'center',padding:'9px 4px'}} />
+              <input value={catForm.name} onChange={e => setCatForm(f=>({...f,name:e.target.value}))} placeholder="Category name"
+                style={{...inputStyle,flex:1}} />
+              <button onClick={saveCategory} style={{background:'var(--amber)',color:'#fff',padding:'9px 14px',borderRadius:10,fontWeight:600,fontSize:13}}>Add</button>
             </div>
           )}
           <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
             {categories.map(c => (
-              <span key={c.id} style={{background:'var(--bg3)',border:'1px solid var(--border)',padding:'5px 12px',borderRadius:20,fontSize:12}}>
-                {c.icon} {c.name} {c.drink_type && (c.drink_type === 'hot' ? '🔥' : '❄️')}
+              <span key={c.id} style={{background:'var(--bg3)',border:'1px solid var(--border)',padding:'6px 14px',borderRadius:22,fontSize:13,fontWeight:500}}>
+                {c.icon} {c.name}
               </span>
             ))}
+          </div>
+
+          <div style={{marginTop:'1.25rem',borderTop:'1px solid var(--border)',paddingTop:'1.25rem'}}>
+            <div style={{fontWeight:600,fontSize:16,marginBottom:'0.75rem'}}>Branches</div>
+            <div style={{display:'flex',gap:8,marginBottom:'0.75rem'}}>
+              <input placeholder="Branch name" value={branchForm.name} onChange={e => setBranchForm(b=>({...b,name:e.target.value}))} style={{...inputStyle,flex:1}} />
+              <input placeholder="Address" value={branchForm.address} onChange={e => setBranchForm(b=>({...b,address:e.target.value}))} style={{...inputStyle,flex:1}} />
+              <button onClick={saveBranch} style={{background:'var(--amber)',color:'#fff',padding:'9px 14px',borderRadius:10,fontWeight:600}}>Add</button>
+            </div>
+            <div style={{display:'flex',flexDirection:'column',gap:8}}>
+              {branchesList.map(b => (
+                <div key={b.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'8px 12px',background:'var(--bg3)',borderRadius:10,border:'1px solid var(--border)'}}>
+                  <div style={{fontSize:13,fontWeight:500}}>{b.name} <span style={{color:'var(--text3)',fontSize:12,fontWeight:400}}>· {b.address || '—'}</span></div>
+                  <div style={{display:'flex',gap:8}}>
+                    <button onClick={() => { navigator.clipboard && navigator.clipboard.writeText(b.id); showToast('Branch id copied'); }} style={{background:'var(--bg)',border:'1px solid var(--border)',color:'var(--text2)',padding:'5px 10px',borderRadius:8,fontSize:11}}>Copy ID</button>
+                    <button onClick={() => deleteBranch(b.id)} style={{background:'var(--red-bg)',border:'1px solid var(--red)',color:'var(--red)',padding:'5px 10px',borderRadius:8,fontSize:11}}>Delete</button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
-      <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',overflow:'hidden'}}>
-        <div style={{padding:'12px 16px',borderBottom:'1px solid var(--border)',fontWeight:600,fontSize:14}}>
+      <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',overflow:'hidden',boxShadow:'var(--shadow-sm)'}}>
+        <div style={{padding:'14px 18px',borderBottom:'1px solid var(--border)',fontWeight:600,fontSize:15}}>
           Products ({products.length})
         </div>
         <div style={{maxHeight:600,overflowY:'auto'}}>
           {products.map(p => {
             const cat = categories.find(c => c.id === p.category_id);
             return (
-              <div key={p.id} style={{display:'flex',alignItems:'center',gap:10,padding:'10px 14px',borderBottom:'1px solid var(--border)',opacity: p.available ? 1 : 0.5}}>
+              <div key={p.id} style={{display:'flex',alignItems:'center',gap:10,padding:'12px 16px',borderBottom:'1px solid var(--border)',
+                opacity: p.available ? 1 : 0.5}}>
                 <div style={{flex:1,minWidth:0}}>
-                  <div style={{fontSize:13,fontWeight:500}}>{p.name}</div>
+                  <div style={{fontSize:13,fontWeight:500,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.name}</div>
                   <div style={{fontSize:12,color:'var(--text3)'}}>
                     {cat ? `${cat.icon} ${cat.name}` : 'No category'} · ₱{parseFloat(p.price).toFixed(2)}
                   </div>
                 </div>
-                <button onClick={() => editProduct(p)} style={{background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text2)',padding:'4px 8px',borderRadius:6,fontSize:11,cursor:'pointer'}}>Edit</button>
-                <button onClick={() => del(p.id)} style={{background:'var(--red-bg)',border:'1px solid var(--red)',color:'var(--red)',padding:'4px 8px',borderRadius:6,fontSize:11,cursor:'pointer'}}>✕</button>
+                <button onClick={() => toggle(p)}
+                  style={{background: p.available ? 'var(--green-bg)' : 'var(--bg3)', color: p.available ? 'var(--green)' : 'var(--text3)',
+                    padding:'4px 10px',borderRadius:8,fontSize:11,border:`1px solid ${p.available ? 'var(--green)' : 'var(--border)'}`,fontWeight:500}}>
+                  {p.available ? 'On' : 'Off'}
+                </button>
+                <button onClick={() => editProduct(p)} style={{background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text2)',padding:'5px 10px',borderRadius:8,fontSize:11}}>Edit</button>
+                <button onClick={() => del(p.id)} style={{background:'var(--red-bg)',border:'1px solid var(--red)',color:'var(--red)',padding:'5px 10px',borderRadius:8,fontSize:11}}>✕</button>
               </div>
             );
           })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── Cashier Page ───────────────────────────────────────────────────────────────
-function CashierPage({ db, showToast, selectedBranch, onRefresh, cashRegister }) {
-  const [expenses, setExpenses] = useState([]);
-  const [form, setForm] = useState({description:'',amount:'',category:'supplies'});
-  const [openingAmount, setOpeningAmount] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [showOpenRegister, setShowOpenRegister] = useState(!cashRegister);
-
-  useEffect(() => {
-    if (cashRegister) loadExpenses();
-  }, [cashRegister, selectedBranch, db]);
-
-  const loadExpenses = async () => {
-    if (!cashRegister || !db) return;
-    try {
-      const { data } = await db.from('pos_expenses').select('*').eq('register_id', cashRegister.id);
-      if (data) setExpenses(data);
-    } catch (e) {
-      console.error('Load expenses error:', e);
-    }
-  };
-
-  const openRegister = async () => {
-    if (!openingAmount) { showToast('Enter opening amount','error'); return; }
-    setSaving(true);
-    try {
-      const { error } = await db.from('pos_cash_register').insert({
-        branch_id: selectedBranch,
-        opening_amount: parseFloat(openingAmount),
-        status: 'open'
-      });
-      if (error) { showToast('Error','error'); }
-      else { showToast('Register opened'); setOpeningAmount(''); setShowOpenRegister(false); onRefresh(); }
-    } catch (e) {
-      showToast('Error: ' + e.message,'error');
-    }
-    setSaving(false);
-  };
-
-  const addExpense = async () => {
-    if (!form.description || !form.amount) { showToast('Fill all fields','error'); return; }
-    setSaving(true);
-    try {
-      const { error } = await db.from('pos_expenses').insert({
-        branch_id: selectedBranch,
-        register_id: cashRegister?.id,
-        description: form.description,
-        amount: parseFloat(form.amount),
-        category: form.category
-      });
-      if (error) { showToast('Error','error'); }
-      else { showToast('Expense added'); setForm({description:'',amount:'',category:'supplies'}); loadExpenses(); }
-    } catch (e) {
-      showToast('Error: ' + e.message,'error');
-    }
-    setSaving(false);
-  };
-
-  const deleteExpense = async (id) => {
-    try {
-      await db.from('pos_expenses').delete().eq('id', id);
-      loadExpenses();
-      showToast('Deleted');
-    } catch (e) {
-      showToast('Error','error');
-    }
-  };
-
-  const totalExpenses = expenses.reduce((s, e) => s + parseFloat(e.amount || 0), 0);
-
-  if (showOpenRegister || !cashRegister) {
-    return (
-      <div style={{flex:1,padding:'2rem',display:'flex',alignItems:'center',justifyContent:'center'}}>
-        <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:12,padding:'2rem',width:'100%',maxWidth:400}}>
-          <div style={{fontSize:18,fontWeight:700,marginBottom:'1.5rem'}}>💰 Open Cash Register</div>
-          <div style={{marginBottom:'1rem'}}>
-            <label style={{display:'block',fontSize:13,color:'var(--text2)',marginBottom:6}}>Opening Amount (₱)</label>
-            <input type="number" value={openingAmount} onChange={e=>setOpeningAmount(e.target.value)} placeholder="0.00"
-              style={{width:'100%',padding:'10px 12px',borderRadius:8,background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text)',fontSize:14}} />
-          </div>
-          <button onClick={openRegister} disabled={saving}
-            style={{width:'100%',padding:'12px',background:'var(--green)',color:'white',borderRadius:8,fontWeight:600,fontSize:14,cursor:'pointer',opacity:saving?0.7:1}}>
-            {saving ? 'Opening…' : 'Open Register'}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{flex:1,overflowY:'auto',padding:'1.5rem',display:'grid',gridTemplateColumns:'1fr 1fr',gap:'1.5rem',alignItems:'start'}}>
-      <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'1.25rem'}}>
-        <div style={{fontWeight:600,marginBottom:'1rem',fontSize:15}}>Add Expense</div>
-        <Field label="Description">
-          <input value={form.description} onChange={e => setForm(f=>({...f,description:e.target.value}))} placeholder="e.g. Coffee beans"
-            style={inputStyle} />
-        </Field>
-        <Field label="Amount (₱)">
-          <input type="number" value={form.amount} onChange={e => setForm(f=>({...f,amount:e.target.value}))} placeholder="0.00"
-            style={inputStyle} />
-        </Field>
-        <Field label="Category">
-          <select value={form.category} onChange={e => setForm(f=>({...f,category:e.target.value}))} style={inputStyle}>
-            <option value="supplies">Supplies</option>
-            <option value="utilities">Utilities</option>
-            <option value="maintenance">Maintenance</option>
-            <option value="other">Other</option>
-          </select>
-        </Field>
-        <button onClick={addExpense} disabled={saving}
-          style={{width:'100%',padding:'10px',background:'var(--amber)',color:'#1a0f00',borderRadius:8,fontWeight:600,fontSize:14,cursor:'pointer',opacity:saving?0.7:1}}>
-          {saving ? 'Adding…' : 'Add Expense'}
-        </button>
-      </div>
-
-      <div style={{display:'flex',flexDirection:'column',gap:'1rem'}}>
-        <div style={{background:'var(--green-bg)',border:'1px solid var(--green)',borderRadius:'var(--radius)',padding:'1.25rem'}}>
-          <div style={{fontSize:13,color:'var(--text2)',marginBottom:'0.5rem'}}>Cash on Hand</div>
-          <div style={{fontSize:24,fontWeight:700,color:'var(--green)',marginBottom:'0.75rem'}}>
-            ₱{parseFloat(cashRegister.opening_amount || 0).toFixed(2)}
-          </div>
-          <div style={{fontSize:12,color:'var(--text3)'}}>
-            Opened: {new Date(cashRegister.opened_at).toLocaleString()}
-          </div>
-        </div>
-
-        <div style={{background:'var(--red-bg)',border:'1px solid var(--red)',borderRadius:'var(--radius)',padding:'1.25rem'}}>
-          <div style={{fontSize:13,color:'var(--text2)',marginBottom:'0.5rem'}}>Total Expenses</div>
-          <div style={{fontSize:24,fontWeight:700,color:'var(--red)'}}>
-            ₱{totalExpenses.toFixed(2)}
-          </div>
-        </div>
-
-        <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',overflow:'hidden'}}>
-          <div style={{padding:'12px 16px',borderBottom:'1px solid var(--border)',fontWeight:600,fontSize:14}}>
-            Expenses ({expenses.length})
-          </div>
-          <div style={{maxHeight:400,overflowY:'auto'}}>
-            {expenses.length === 0 ? (
-              <div style={{padding:'1.5rem',textAlign:'center',color:'var(--text3)',fontSize:13}}>
-                No expenses
-              </div>
-            ) : (
-              expenses.map(e => (
-                <div key={e.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'10px 14px',borderBottom:'1px solid var(--border)'}}>
-                  <div style={{flex:1}}>
-                    <div style={{fontSize:12,fontWeight:500}}>{e.description}</div>
-                    <div style={{fontSize:11,color:'var(--text3)'}}>{e.category}</div>
-                  </div>
-                  <div style={{display:'flex',alignItems:'center',gap:10}}>
-                    <span style={{fontWeight:600,color:'var(--red)'}}>₱{parseFloat(e.amount).toFixed(2)}</span>
-                    <button onClick={() => deleteExpense(e.id)} style={{background:'var(--red-bg)',border:'1px solid var(--red)',color:'var(--red)',padding:'3px 6px',borderRadius:4,fontSize:11,cursor:'pointer'}}>✕</button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+          {products.length === 0 && (
+            <div style={{textAlign:'center',padding:'2.5rem',color:'var(--text3)',fontSize:14}}>
+              No products yet. Add your first menu item! →
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -1066,37 +1080,32 @@ function CashierPage({ db, showToast, selectedBranch, onRefresh, cashRegister })
 
 function Field({ label, children }) {
   return (
-    <div style={{marginBottom:'0.75rem'}}>
-      <label style={{display:'block',fontSize:12,color:'var(--text2)',marginBottom:4}}>{label}</label>
+    <div style={{marginBottom:'1rem'}}>
+      <label style={{display:'block',fontSize:13,color:'var(--text2)',marginBottom:6,fontWeight:500}}>{label}</label>
       {children}
     </div>
   );
 }
 
 const inputStyle = {
-  width:'100%', background:'var(--bg3)', border:'1px solid var(--border2)',
-  borderRadius:8, padding:'9px 12px', color:'var(--text)', fontSize:14
+  width:'100%', background:'var(--bg3)', border:'1px solid var(--border)',
+  borderRadius:10, padding:'10px 14px', color:'var(--text)', fontSize:14
 };
 
-// ── App Root ─────────────────────────────────────────────────────────────────
 function App() {
   const [sbUrl, setSbUrl] = useState(localStorage.getItem('sb_url') || '');
   const [sbKey, setSbKey] = useState(localStorage.getItem('sb_key') || '');
   const [connected, setConnected] = useState(false);
 
-  useEffect(() => {
-    if (sbUrl && sbKey) setConnected(true);
-  }, []);
+  useEffect(() => { if (sbUrl && sbKey) setConnected(true); }, []);
 
   if (!connected) return (
-    <ConfigScreen onConnect={(url, key) => {
-      setSbUrl(url); setSbKey(key); setConnected(true);
-    }} />
+    <ConfigScreen onConnect={(url, key) => { setSbUrl(url); setSbKey(key); setConnected(true); }} />
   );
   return <POSApp supabaseUrl={sbUrl} supabaseKey={sbKey} />;
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(<App />);
 </script>
-</body>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a0562bf78ce44aa3',t:'MTc4MDQwMDMwNQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
