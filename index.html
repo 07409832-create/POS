@@ -236,6 +236,65 @@ function ConfigScreen({ onConnect }) {
   );
 }
 
+// ── Create First Branch ─────────────────────────────────────────────────────
+function CreateFirstBranch({ db, onBranchCreated }) {
+  const [branchName, setBranchName] = useState('Main Branch');
+  const [address, setAddress] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const createBranch = async () => {
+    if (!branchName.trim()) return;
+    setSaving(true);
+    try {
+      const { error } = await db.from('pos_branches').insert({
+        name: branchName.trim(),
+        address: address.trim()
+      });
+      if (error) {
+        alert('Error creating branch: ' + error.message);
+      } else {
+        onBranchCreated();
+      }
+    } catch (e) {
+      alert('Error: ' + e.message);
+    }
+    setSaving(false);
+  };
+
+  return (
+    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100vh',background:'var(--bg)',padding:'2rem'}}>
+      <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:12,padding:'2rem',width:'100%',maxWidth:420}}>
+        <div style={{textAlign:'center',marginBottom:'2rem'}}>
+          <div style={{fontSize:40,marginBottom:'1rem'}}>☕</div>
+          <div style={{fontSize:20,fontWeight:700,marginBottom:6}}>Create Your First Branch</div>
+          <div style={{fontSize:13,color:'var(--text2)'}}>Get started with CafePOS Pro</div>
+        </div>
+
+        <div style={{marginBottom:'1.5rem'}}>
+          <label style={{display:'block',fontSize:12,color:'var(--text2)',marginBottom:6,fontWeight:600}}>Branch Name</label>
+          <input value={branchName} onChange={e => setBranchName(e.target.value)} 
+            placeholder="e.g. Main Branch"
+            style={{width:'100%',padding:'10px 12px',borderRadius:8,background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text)',fontSize:14,marginBottom:'1rem'}} />
+          
+          <label style={{display:'block',fontSize:12,color:'var(--text2)',marginBottom:6,fontWeight:600}}>Address (Optional)</label>
+          <input value={address} onChange={e => setAddress(e.target.value)} 
+            placeholder="e.g. 123 Coffee Street"
+            style={{width:'100%',padding:'10px 12px',borderRadius:8,background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text)',fontSize:14}} />
+        </div>
+
+        <button onClick={createBranch} disabled={saving || !branchName.trim()}
+          style={{width:'100%',padding:'12px',background:'var(--amber)',color:'#1a0f00',borderRadius:8,fontWeight:600,fontSize:15,cursor:saving?'not-allowed':'pointer',opacity:saving || !branchName.trim()?0.6:1}}>
+          {saving ? 'Creating…' : 'Create Branch →'}
+        </button>
+
+        <div style={{marginTop:'1.5rem',padding:'1rem',background:'var(--bg3)',borderRadius:8,border:'1px solid var(--border)',fontSize:12,color:'var(--text2)',lineHeight:'1.6'}}>
+          <strong>📝 Tip:</strong> You can add more branches later from the branch selector at the top.
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Main POS App ─────────────────────────────────────────────────────────────
 function POSApp({ supabaseUrl, supabaseKey }) {
   const [page, setPage] = useState('pos');
@@ -332,14 +391,14 @@ function POSApp({ supabaseUrl, supabaseKey }) {
     );
   }
 
-  if (error || branches.length === 0) {
+  if (error) {
     return (
       <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100vh',background:'var(--bg)',padding:'2rem'}}>
         <div style={{textAlign:'center',maxWidth:500}}>
           <div style={{fontSize:48,marginBottom:'1rem'}}>⚠️</div>
           <div style={{fontSize:18,fontWeight:700,marginBottom:'1rem'}}>Connection Issue</div>
           <div style={{color:'var(--text2)',marginBottom:'2rem',lineHeight:'1.6'}}>
-            {error || 'Could not load branches. Make sure you have run the SQL schema and created a branch.'}
+            {error}
           </div>
           <button onClick={() => {
             localStorage.removeItem('sb_url');
@@ -351,6 +410,10 @@ function POSApp({ supabaseUrl, supabaseKey }) {
         </div>
       </div>
     );
+  }
+
+  if (branches.length === 0) {
+    return <CreateFirstBranch db={db} selectedBranch={selectedBranch} onBranchCreated={() => loadBranches(db)} />;
   }
 
   return (
