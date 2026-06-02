@@ -40,7 +40,10 @@
   html, body, #root { height: 100%; }
   body {
     font-family: 'Outfit', sans-serif;
-    background: var(--bg);
+    background: linear-gradient(rgba(80, 80, 80, 0.5), rgba(88, 88, 88, 0.5)), url(img/KSP.jpg);
+    background-position:center;
+    background-size: 100px;
+    background-attachment: fixed;
     color: var(--text);
     font-size: 15px;
     -webkit-font-smoothing: antialiased;
@@ -192,8 +195,9 @@ function ConfigScreen({ onConnect }) {
     <div style={{minHeight:'100%',display:'flex',alignItems:'center',justifyContent:'center',padding:'2rem',background:'var(--bg)'}}>
       <div style={{width:'100%',maxWidth:520}}>
         <div style={{marginBottom:'2.5rem'}}>
-          <div style={{fontSize:34,fontWeight:700,letterSpacing:'-1px',marginBottom:8,color:'var(--text)'}}>
-            ☕ Kape sa Harong
+          <div style={{fontSize:34,fontWeight:700,letterSpacing:'-1px',marginBottom:8,color:'var(--text)',display:'flex',alignItems:'center',gap:12}}>
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{color:'var(--amber)'}}><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+            Kape sa Harong
           </div>
           <div style={{color:'var(--text2)',fontSize:15}}>Connect your Supabase project to get started</div>
         </div>
@@ -303,6 +307,14 @@ function POSApp({ supabaseUrl, supabaseKey }) {
   const [editingDiscount, setEditingDiscount] = useState(null);
   const [branchSetupSaving, setBranchSetupSaving] = useState(false);
   const [branchSetupError, setBranchSetupError] = useState('');
+  const [drinkModal, setDrinkModal] = useState(null); // { product }
+
+  const DRINK_KEYWORDS = ['coffee', 'tea', 'drink', 'juice', 'milk', 'shake', 'smoothie', 'brew', 'latte', 'espresso', 'kape', 'soda', 'agua', 'water', 'cola'];
+  const isDrink = (product) => {
+    const cat = categories.find(c => c.id === product.category_id);
+    const haystack = ((cat?.name || '') + ' ' + (product.name || '')).toLowerCase();
+    return DRINK_KEYWORDS.some(k => haystack.includes(k));
+  };
 
   const CAFE_NAME = 'My Café';
   const CAFE_ADDRESS = '123 Main Street';
@@ -360,16 +372,25 @@ function POSApp({ supabaseUrl, supabaseKey }) {
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  const addToCart = (product) => {
+  const addToCart = (product, temp) => {
+    const cartId = temp ? `${product.id}_${temp}` : product.id;
     setCart(prev => {
-      const existing = prev.find(i => i.id === product.id);
-      if (existing) return prev.map(i => i.id === product.id ? {...i, qty: i.qty+1} : i);
-      return [...prev, { ...product, qty: 1 }];
+      const existing = prev.find(i => i.cartId === cartId);
+      if (existing) return prev.map(i => i.cartId === cartId ? {...i, qty: i.qty+1} : i);
+      return [...prev, { ...product, cartId, qty: 1, temp: temp || null }];
     });
   };
 
-  const updateQty = (id, delta) => {
-    setCart(prev => prev.map(i => i.id === id ? {...i, qty: i.qty+delta} : i).filter(i => i.qty > 0));
+  const handleProductTap = (product) => {
+    if (isDrink(product)) {
+      setDrinkModal({ product });
+    } else {
+      addToCart(product);
+    }
+  };
+
+  const updateQty = (cartId, delta) => {
+    setCart(prev => prev.map(i => i.cartId === cartId ? {...i, qty: i.qty+delta} : i).filter(i => i.qty > 0));
   };
 
   const clearCart = () => { setCart([]); setNote(''); setCashGiven(''); setPaymentMethod('cash'); setSelectedDiscountId(''); };
@@ -384,7 +405,7 @@ function POSApp({ supabaseUrl, supabaseKey }) {
     if (cart.length === 0) return;
     if (paymentMethod === 'cash' && parseFloat(cashGiven || 0) < total) { showToast('Cash given is less than total', 'error'); return; }
     const order = {
-      items: cart.map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty })),
+      items: cart.map(i => ({ id: i.id, name: i.name + (i.temp ? ` (${i.temp})` : ''), price: i.price, qty: i.qty })),
       subtotal: parseFloat(subtotal.toFixed(2)), discount: parseFloat(discountAmount.toFixed(2)),
       total: parseFloat(total.toFixed(2)), payment_method: paymentMethod, note: note || null, branch_id: currentBranch || null,
     };
@@ -487,7 +508,10 @@ function POSApp({ supabaseUrl, supabaseKey }) {
       {/* Top nav */}
       <div style={{background:'var(--bg2)',borderBottom:'1px solid var(--border)',padding:'0 1.25rem',
         display:'flex',alignItems:'center',gap:0,flexShrink:0,boxShadow:'var(--shadow-sm)'}}>
-        <div style={{fontSize:19,fontWeight:700,marginRight:'2rem',letterSpacing:'-0.5px',color:'var(--amber)'}}>☕ Kape sa Harong</div>
+        <div style={{fontSize:19,fontWeight:700,marginRight:'2rem',letterSpacing:'-0.5px',color:'var(--amber)',display:'flex',alignItems:'center',gap:7}}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+          Kape sa Harong
+        </div>
         {[['pos','POS'],['reports','Reports'],['products','Products']].map(([id,label]) => (
           <button key={id} onClick={() => setTab(id)}
             style={{padding:'16px 20px',background:'none',color: tab===id ? 'var(--amber)' : 'var(--text3)',
@@ -521,7 +545,9 @@ function POSApp({ supabaseUrl, supabaseKey }) {
           <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden',borderRight:'1px solid var(--border)'}}>
             <div style={{padding:'14px',borderBottom:'1px solid var(--border)',background:'var(--bg2)'}}>
               <div style={{position:'relative',marginBottom:12}}>
-                <span style={{position:'absolute',left:14,top:'50%',transform:'translateY(-50%)',color:'var(--text3)',fontSize:15}}>🔍</span>
+                <span style={{position:'absolute',left:14,top:'50%',transform:'translateY(-50%)',color:'var(--text3)',display:'flex',alignItems:'center'}}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </span>
                 <input value={search} onChange={e => setSearch(e.target.value)}
                   placeholder="Search menu…"
                   style={{width:'100%',background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:10,
@@ -538,7 +564,7 @@ function POSApp({ supabaseUrl, supabaseKey }) {
             <div style={{flex:1,overflowY:'auto',padding:'14px',
               display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(155px,1fr))',gap:12,alignContent:'start'}}>
               {filteredProducts.map(p => (
-                <ProductCard key={p.id} product={p} onAdd={() => addToCart(p)} />
+                <ProductCard key={p.id} product={p} onAdd={() => handleProductTap(p)} />
               ))}
               {filteredProducts.length === 0 && (
                 <div style={{gridColumn:'1/-1',textAlign:'center',padding:'3rem',color:'var(--text3)'}}>
@@ -560,12 +586,14 @@ function POSApp({ supabaseUrl, supabaseKey }) {
             <div style={{flex:1,overflowY:'auto',padding:'10px'}}>
               {cart.length === 0 && (
                 <div style={{textAlign:'center',padding:'3rem 1rem',color:'var(--text3)'}}>
-                  <div style={{fontSize:36,marginBottom:10}}>🛒</div>
+                <div style={{display:'flex',justifyContent:'center',marginBottom:10}}>
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{color:'var(--text3)'}}><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                </div>
                   <div style={{fontSize:14}}>Tap items to add to order</div>
                 </div>
               )}
               {cart.map(item => (
-                <CartItem key={item.id} item={item} onUpdate={(d) => updateQty(item.id, d)} />
+                <CartItem key={item.cartId} item={item} onUpdate={(d) => updateQty(item.cartId, d)} />
               ))}
             </div>
 
@@ -643,7 +671,7 @@ function POSApp({ supabaseUrl, supabaseKey }) {
             )}
 
             <div style={{padding:'0 12px 16px'}}>
-              <button onClick={processOrder} disabled={cart.length === 0}
+              <button onClick={cart.length > 0 ? processOrder : void 0} disabled={cart.length === 0}
                 style={{width:'100%',padding:'14px',background: cart.length > 0 ? 'var(--amber)' : 'var(--bg4)',
                   color: cart.length > 0 ? '#fff' : 'var(--text3)',
                   borderRadius:12,fontWeight:700,fontSize:16,
@@ -730,8 +758,9 @@ function POSApp({ supabaseUrl, supabaseKey }) {
                       <td style={{padding:'10px 14px',fontWeight:600,color:'var(--amber)'}}>₱{parseFloat(o.total).toFixed(2)}</td>
                       <td style={{padding:'10px 14px'}}>
                         <button onClick={() => printReceipt(o)}
-                          style={{background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text2)',padding:'5px 12px',borderRadius:8,fontSize:11,fontWeight:500}}>
-                          🖨 Print
+                          style={{background:'var(--bg3)',border:'1px solid var(--border)',color:'var(--text2)',padding:'5px 12px',borderRadius:8,fontSize:11,fontWeight:500,display:'inline-flex',alignItems:'center',gap:5}}>
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                          Print
                         </button>
                       </td>
                     </tr>
@@ -752,7 +781,9 @@ function POSApp({ supabaseUrl, supabaseKey }) {
       {receiptOpen && lastOrder && (
         <Modal onClose={() => setReceiptOpen(false)}>
           <div style={{textAlign:'center',marginBottom:'1.5rem'}}>
-            <div style={{fontSize:52,marginBottom:10}}>✅</div>
+            <div style={{display:'flex',justifyContent:'center',marginBottom:10}}>
+              <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
+            </div>
             <div style={{fontSize:22,fontWeight:700}}>Order Complete</div>
             <div style={{color:'var(--text2)',fontSize:14,marginTop:4}}>#{lastOrder.order_number || lastOrder.id?.slice(-6).toUpperCase()}</div>
           </div>
@@ -778,8 +809,9 @@ function POSApp({ supabaseUrl, supabaseKey }) {
           <div style={{display:'flex',gap:10}}>
             <button onClick={() => printReceipt(lastOrder)}
               style={{flex:1,padding:'12px',background:'var(--bg3)',border:'1px solid var(--border)',
-                color:'var(--text)',borderRadius:12,fontWeight:500,fontSize:14}}>
-              🖨 Print Receipt
+                color:'var(--text)',borderRadius:12,fontWeight:500,fontSize:14,display:'flex',alignItems:'center',justifyContent:'center',gap:7}}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              Print Receipt
             </button>
             <button onClick={() => setReceiptOpen(false)}
               style={{flex:1,padding:'12px',background:'var(--amber)',color:'#fff',
@@ -844,6 +876,45 @@ function POSApp({ supabaseUrl, supabaseKey }) {
           )}
         </Modal>
       )}
+
+      {drinkModal && (
+        <div style={{position:'fixed',inset:0,background:'rgba(44,36,24,0.5)',backdropFilter:'blur(4px)',
+          display:'flex',alignItems:'center',justifyContent:'center',zIndex:100,padding:'1rem'}}
+          onClick={() => setDrinkModal(null)}>
+          <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:18,
+            padding:'1.75rem',width:'100%',maxWidth:340,boxShadow:'var(--shadow-lg)'}}
+            onClick={e => e.stopPropagation()}>
+            <div style={{textAlign:'center',marginBottom:'1.5rem'}}>
+              <div style={{fontWeight:700,fontSize:17,marginBottom:4}}>{drinkModal.product.name}</div>
+              <div style={{fontSize:13,color:'var(--text3)'}}>How would you like it?</div>
+            </div>
+            <div style={{display:'flex',gap:12}}>
+              <button onClick={() => { addToCart(drinkModal.product, 'Hot'); setDrinkModal(null); }}
+                style={{flex:1,padding:'18px 12px',borderRadius:14,border:'1.5px solid rgba(157,79,26,0.35)',
+                  background:'rgba(157,79,26,0.08)',cursor:'pointer',display:'flex',flexDirection:'column',
+                  alignItems:'center',gap:8,transition:'all 0.15s ease'}}>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/>
+                  <line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>
+                </svg>
+                <div style={{fontWeight:600,fontSize:14,color:'var(--amber)'}}>Hot</div>
+              </button>
+              <button onClick={() => { addToCart(drinkModal.product, 'Cold'); setDrinkModal(null); }}
+                style={{flex:1,padding:'18px 12px',borderRadius:14,border:'1.5px solid rgba(45,82,144,0.3)',
+                  background:'rgba(45,82,144,0.07)',cursor:'pointer',display:'flex',flexDirection:'column',
+                  alignItems:'center',gap:8,transition:'all 0.15s ease'}}>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M8 2h8l1 7H7L8 2z"/><path d="M7 9c0 5 2 8 5 8s5-3 5-8"/><path d="M5 21h14"/><path d="M12 17v4"/>
+                </svg>
+                <div style={{fontWeight:600,fontSize:14,color:'var(--blue)'}}>Cold</div>
+              </button>
+            </div>
+            <button onClick={() => setDrinkModal(null)}
+              style={{width:'100%',marginTop:14,padding:'10px',background:'transparent',border:'none',
+                color:'var(--text3)',fontSize:13,cursor:'pointer'}}>Cancel</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -885,7 +956,18 @@ function CartItem({ item, onUpdate }) {
       background:'var(--bg3)',borderRadius:12,marginBottom:8,border:'1px solid var(--border)'}}>
       <div style={{flex:1,minWidth:0}}>
         <div style={{fontSize:13,fontWeight:500,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{item.name}</div>
-        <div style={{fontSize:12,color:'var(--text3)'}}>₱{item.price.toFixed(2)} each</div>
+        <div style={{display:'flex',alignItems:'center',gap:6,marginTop:2}}>
+          <div style={{fontSize:12,color:'var(--text3)'}}>₱{item.price.toFixed(2)} each</div>
+          {item.temp && (
+            <span style={{
+              fontSize:10,fontWeight:600,padding:'1px 7px',borderRadius:20,
+              background: item.temp === 'Hot' ? 'rgba(157,79,26,0.15)' : 'rgba(45,82,144,0.12)',
+              color: item.temp === 'Hot' ? 'var(--amber)' : 'var(--blue)',
+              border: `1px solid ${item.temp === 'Hot' ? 'rgba(157,79,26,0.3)' : 'rgba(45,82,144,0.25)'}`,
+              letterSpacing:'0.3px'
+            }}>{item.temp === 'Hot' ? '🌡 Hot' : '❄ Cold'}</span>
+          )}
+        </div>
       </div>
       <div style={{display:'flex',alignItems:'center',gap:6}}>
         <button onClick={() => onUpdate(-1)} style={{width:28,height:28,borderRadius:8,background:'var(--bg4)',
